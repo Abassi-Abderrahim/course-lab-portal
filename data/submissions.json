@@ -1,0 +1,57 @@
+[
+  {
+    "id": "s1",
+    "userId": "u1",
+    "lessonId": "l2",
+    "trackId": "t1",
+    "date": "2026-12-20",
+    "content": "https://github.com/amine/lab01-bio",
+    "score": 17,
+    "status": "approved",
+    "feedback": "Clean semantic HTML and good contrast."
+  },
+  {
+    "id": "s2",
+    "userId": "u1",
+    "lessonId": "l3",
+    "trackId": "t1",
+    "date": "2026-12-21",
+    "content": "Quiz attempt #1",
+    "score": 15,
+    "status": "approved",
+    "feedback": "Good job! Review form accessibility tags."
+  },
+  {
+    "id": "s3",
+    "userId": "u3",
+    "lessonId": "l5",
+    "trackId": "t1",
+    "date": "2026-12-22",
+    "content": "https://github.com/lina/lab02-grid",
+    "score": 16,
+    "status": "approved",
+    "feedback": "Great responsive grid on mobile and desktop."
+  },
+  {
+    "id": "s4",
+    "userId": "u4",
+    "lessonId": "l5",
+    "trackId": "t1",
+    "date": "2026-12-24",
+    "content": "https://github.com/yacine/lab02-grid",
+    "score": null,
+    "status": "submitted",
+    "feedback": ""
+  },
+  {
+    "id": "s5",
+    "userId": "u1",
+    "lessonId": "l7",
+    "trackId": "t2",
+    "date": "2026-12-24",
+    "content": "https://github.com/amine/task-list",
+    "score": 11,
+    "status": "changes requested",
+    "feedback": "Add empty state message when no tasks exist."
+  }
+]

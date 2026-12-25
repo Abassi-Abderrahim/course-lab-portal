@@ -1,0 +1,252 @@
+[
+  {
+    "id": "t1",
+    "title": "Frontend Web Fundamentals",
+    "level": "Beginner",
+    "topic": "Web",
+    "duration": "4 weeks",
+    "published": true,
+    "description": "Learn semantic HTML5, modern CSS3, Flexbox, and Grid to build responsive websites.",
+    "prerequisites": ["Basic computer skills"],
+    "modules": [
+      {
+        "id": "m1",
+        "title": "HTML5 Structure",
+        "lessons": [
+          { "id": "l1", "moduleId": "m1", "title": "Semantic Tags & Accessibility", "type": "lesson", "order": 1 },
+          { "id": "l2", "moduleId": "m1", "title": "Lab 01: Personal Bio Page", "type": "lab", "order": 2 },
+          { "id": "l3", "moduleId": "m1", "title": "HTML Basics Quiz", "type": "quiz", "order": 3 }
+        ]
+      },
+      {
+        "id": "m2",
+        "title": "Responsive CSS3",
+        "lessons": [
+          { "id": "l4", "moduleId": "m2", "title": "Flexbox & Grid Layouts", "type": "lesson", "order": 1 },
+          { "id": "l5", "moduleId": "m2", "title": "Lab 02: Responsive Card Grid", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t2",
+    "title": "JavaScript DOM & Async",
+    "level": "Intermediate",
+    "topic": "Web",
+    "duration": "5 weeks",
+    "published": true,
+    "description": "Master ES6+, DOM manipulation, Fetch API, and LocalStorage for interactive web apps.",
+    "prerequisites": ["Frontend Web Fundamentals"],
+    "modules": [
+      {
+        "id": "m3",
+        "title": "DOM & Events",
+        "lessons": [
+          { "id": "l6", "moduleId": "m3", "title": "Selectors & Event Listeners", "type": "lesson", "order": 1 },
+          { "id": "l7", "moduleId": "m3", "title": "Lab 01: Interactive Task List", "type": "lab", "order": 2 },
+          { "id": "l8", "moduleId": "m3", "title": "DOM Quiz", "type": "quiz", "order": 3 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t3",
+    "title": "C Programming & Data Structures",
+    "level": "Intermediate",
+    "topic": "CS Core",
+    "duration": "6 weeks",
+    "published": true,
+    "description": "Understand pointers, dynamic memory, linked lists, stacks, and queues in C.",
+    "prerequisites": ["Basic programming logic"],
+    "modules": [
+      {
+        "id": "m4",
+        "title": "Pointers & Memory",
+        "lessons": [
+          { "id": "l9", "moduleId": "m4", "title": "Pointers and Arrays", "type": "lesson", "order": 1 },
+          { "id": "l10", "moduleId": "m4", "title": "Lab 01: Dynamic Array Allocator", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t4",
+    "title": "Object-Oriented Programming in Java",
+    "level": "Intermediate",
+    "topic": "CS Core",
+    "duration": "5 weeks",
+    "published": true,
+    "description": "Classes, encapsulation, inheritance, polymorphism, and interfaces in Java.",
+    "prerequisites": ["C Programming & Data Structures"],
+    "modules": [
+      {
+        "id": "m5",
+        "title": "Classes & Inheritance",
+        "lessons": [
+          { "id": "l11", "moduleId": "m5", "title": "Constructors & Encapsulation", "type": "lesson", "order": 1 },
+          { "id": "l12", "moduleId": "m5", "title": "Lab 01: Bank Account System", "type": "lab", "order": 2 },
+          { "id": "l13", "moduleId": "m5", "title": "Java OOP Quiz", "type": "quiz", "order": 3 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t5",
+    "title": "Git & GitHub Team Workflow",
+    "level": "Beginner",
+    "topic": "DevOps",
+    "duration": "2 weeks",
+    "published": true,
+    "description": "Collaborate cleanly using branches, pull requests, code reviews, and conflict resolution.",
+    "prerequisites": ["None"],
+    "modules": [
+      {
+        "id": "m6",
+        "title": "Branches & Pull Requests",
+        "lessons": [
+          { "id": "l14", "moduleId": "m6", "title": "Git Flow Essentials", "type": "lesson", "order": 1 },
+          { "id": "l15", "moduleId": "m6", "title": "Lab 01: First Pull Request", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t6",
+    "title": "UI/UX Design & Prototyping",
+    "level": "Beginner",
+    "topic": "Design",
+    "duration": "3 weeks",
+    "published": true,
+    "description": "Design clean user interfaces, color systems, typography, and mobile-first wireframes.",
+    "prerequisites": ["None"],
+    "modules": [
+      {
+        "id": "m7",
+        "title": "Visual Hierarchy",
+        "lessons": [
+          { "id": "l16", "moduleId": "m7", "title": "Contrast & Spacing Rules", "type": "lesson", "order": 1 },
+          { "id": "l17", "moduleId": "m7", "title": "Lab 01: Dashboard Wireframe", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t7",
+    "title": "Python for Data Analysis",
+    "level": "Beginner",
+    "topic": "AI & Data",
+    "duration": "4 weeks",
+    "published": true,
+    "description": "Analyze datasets using Python, NumPy, and Pandas with hands-on notebook labs.",
+    "prerequisites": ["Basic math"],
+    "modules": [
+      {
+        "id": "m8",
+        "title": "Python & NumPy",
+        "lessons": [
+          { "id": "l18", "moduleId": "m8", "title": "Lists, Dicts & Functions", "type": "lesson", "order": 1 },
+          { "id": "l19", "moduleId": "m8", "title": "Lab 01: Cleaning CSV Data", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t8",
+    "title": "Node.js & Express REST APIs",
+    "level": "Advanced",
+    "topic": "Backend",
+    "duration": "6 weeks",
+    "published": true,
+    "description": "Build scalable REST APIs with Express, JWT authentication, and MongoDB.",
+    "prerequisites": ["JavaScript DOM & Async"],
+    "modules": [
+      {
+        "id": "m9",
+        "title": "Routing & Middleware",
+        "lessons": [
+          { "id": "l20", "moduleId": "m9", "title": "Express Server Setup", "type": "lesson", "order": 1 },
+          { "id": "l21", "moduleId": "m9", "title": "Lab 01: CRUD API", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t9",
+    "title": "Linux & Shell Scripting",
+    "level": "Beginner",
+    "topic": "DevOps",
+    "duration": "3 weeks",
+    "published": true,
+    "description": "Navigate the terminal, manage permissions, and automate tasks with Bash.",
+    "prerequisites": ["None"],
+    "modules": [
+      {
+        "id": "m10",
+        "title": "Terminal Essentials",
+        "lessons": [
+          { "id": "l22", "moduleId": "m10", "title": "Files, Pipes & Permissions", "type": "lesson", "order": 1 },
+          { "id": "l23", "moduleId": "m10", "title": "Lab 01: Backup Script", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t10",
+    "title": "SQL & Relational Databases",
+    "level": "Intermediate",
+    "topic": "Backend",
+    "duration": "4 weeks",
+    "published": true,
+    "description": "Design normalized schemas (MERISE) and write complex SQL queries and joins.",
+    "prerequisites": ["None"],
+    "modules": [
+      {
+        "id": "m11",
+        "title": "Queries & Joins",
+        "lessons": [
+          { "id": "l24", "moduleId": "m11", "title": "SELECT, JOIN & GROUP BY", "type": "lesson", "order": 1 },
+          { "id": "l25", "moduleId": "m11", "title": "Lab 01: University DB Schema", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t11",
+    "title": "Machine Learning Foundations",
+    "level": "Advanced",
+    "topic": "AI & Data",
+    "duration": "8 weeks",
+    "published": true,
+    "description": "Supervised and unsupervised learning algorithms with Scikit-Learn.",
+    "prerequisites": ["Python for Data Analysis"],
+    "modules": [
+      {
+        "id": "m12",
+        "title": "Regression & Classification",
+        "lessons": [
+          { "id": "l26", "moduleId": "m12", "title": "Linear & Logistic Regression", "type": "lesson", "order": 1 },
+          { "id": "l27", "moduleId": "m12", "title": "Lab 01: Housing Price Model", "type": "lab", "order": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "t12",
+    "title": "Advanced Web Security (Draft)",
+    "level": "Advanced",
+    "topic": "Web",
+    "duration": "5 weeks",
+    "published": false,
+    "description": "OWASP Top 10, XSS, CSRF protection, and secure authentication patterns.",
+    "prerequisites": ["Node.js & Express REST APIs"],
+    "modules": [
+      {
+        "id": "m13",
+        "title": "Common Vulnerabilities",
+        "lessons": [
+          { "id": "l28", "moduleId": "m13", "title": "Preventing XSS & Injection", "type": "lesson", "order": 1 }
+        ]
+      }
+    ]
+  }
+]

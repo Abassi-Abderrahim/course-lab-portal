@@ -1,0 +1,30 @@
+[
+  {
+    "id": "u1",
+    "name": "Amine Benali",
+    "email": "student@itc.dz",
+    "password": "demo123",
+    "role": "student"
+  },
+  {
+    "id": "u2",
+    "name": "Prof. Karim Mansouri",
+    "email": "admin@itc.dz",
+    "password": "admin123",
+    "role": "admin"
+  },
+  {
+    "id": "u3",
+    "name": "Lina Boudiaf",
+    "email": "lina@itc.dz",
+    "password": "demo123",
+    "role": "student"
+  },
+  {
+    "id": "u4",
+    "name": "Yacine Khelifi",
+    "email": "yacine@itc.dz",
+    "password": "demo123",
+    "role": "student"
+  }
+]

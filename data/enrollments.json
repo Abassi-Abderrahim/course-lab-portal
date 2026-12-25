@@ -1,0 +1,26 @@
+[
+  {
+    "id": "e1",
+    "userId": "u1",
+    "trackId": "t1",
+    "doneLessonIds": ["l1", "l2", "l3"]
+  },
+  {
+    "id": "e2",
+    "userId": "u1",
+    "trackId": "t2",
+    "doneLessonIds": ["l6"]
+  },
+  {
+    "id": "e3",
+    "userId": "u3",
+    "trackId": "t1",
+    "doneLessonIds": ["l1", "l2", "l3", "l4", "l5"]
+  },
+  {
+    "id": "e4",
+    "userId": "u4",
+    "trackId": "t1",
+    "doneLessonIds": ["l1", "l2"]
+  }
+]
