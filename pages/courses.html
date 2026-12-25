@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enrolled Courses | CourseLab Portal</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Mulish:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/courses.css" />
+  </head>
+
+  <body>
+    <!-- Shared Navbar -->
+    <header id="navbar"></header>
+
+    <div class="layout">
+      <!-- SIDEBAR -->
+      <aside class="side">
+        <div class="profile">
+          <div class="avatar" id="avatar" aria-hidden="true"></div>
+
+          <div>
+            <strong id="userName"></strong>
+            <small id="userRole">Student</small>
+          </div>
+        </div>
+
+        <nav class="side-nav" aria-label="Student menu">
+          <a href="courses.html" class="active" aria-current="page">
+            <span class="nav-icon">▦</span>
+            Enrolled Courses
+          </a>
+
+          <a data-link="history">
+            <span class="nav-icon">◷</span>
+            Quiz / Task History
+          </a>
+
+          <a data-link="catalog">
+            <span class="nav-icon">◎</span>
+            Tracks Catalog
+          </a>
+
+          <a data-link="syllabus">
+            <span class="nav-icon">▤</span>
+            Syllabus Preview
+          </a>
+        </nav>
+
+        <button class="signout" id="signOut" type="button">
+          <span class="nav-icon">↪</span>
+          Sign Out
+        </button>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main class="main-content">
+        <!-- PAGE HEADER -->
+        <header class="page-header">
+          <div>
+            <p class="date" id="today"></p>
+            <h1 id="welcome">Welcome back</h1>
+            <p class="subtitle">Continue where you left off.</p>
+          </div>
+
+          <div class="header-actions">
+            <label class="search-box">
+              <span>⌕</span>
+
+              <input
+                id="search"
+                type="search"
+                placeholder="Search lessons or labs..."
+                aria-label="Search lessons or labs"
+              />
+            </label>
+
+            <button
+              class="round"
+              id="themeBtn"
+              type="button"
+              aria-label="Toggle dark mode"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z" />
+              </svg>
+            </button>
+
+            <button
+              class="round"
+              id="notificationBtn"
+              type="button"
+              aria-label="Notifications"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M6 17v-6a6 6 0 0 1 12 0v6l2 1H4zM10 21h4" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- LOADING -->
+        <div class="state-message" id="loading" role="status">
+          <span class="loader"></span>
+          <p>Loading your courses...</p>
+        </div>
+
+        <!-- ERROR -->
+        <div class="state-message error-state" id="error" role="alert" hidden>
+          <h2>Something went wrong</h2>
+          <p id="errorText"></p>
+
+          <button
+            class="btn btn-primary"
+            type="button"
+            onclick="location.reload()"
+          >
+            Try again
+          </button>
+        </div>
+
+        <!-- EMPTY -->
+        <div class="state-message empty-state" id="empty" hidden>
+          <div class="empty-icon">▦</div>
+
+          <h2>No enrolled courses yet</h2>
+
+          <p>
+            You haven't enrolled in any learning track. Explore the catalog to
+            get started.
+          </p>
+
+          <a class="btn btn-primary" data-link="catalog"> Browse Tracks </a>
+        </div>
+
+        <!-- TODAY'S TIMELINE -->
+        <section class="panel timeline-panel" id="timelinePanel" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">YOUR ACTIVITY</p>
+              <h2>Today's Lab Timeline</h2>
+            </div>
+
+            <span class="count" id="taskCount"></span>
+          </div>
+
+          <ul class="timeline" id="timeline"></ul>
+
+          <a class="btn btn-secondary wide" data-link="history">
+            View Full Submission History
+          </a>
+        </section>
+
+        <!-- DAILY BRIEF -->
+        <section class="panel brief" id="brief" hidden>
+          <div class="brief-content">
+            <p class="eyebrow">BRIEF FOR TODAY</p>
+
+            <h2 id="briefTitle"></h2>
+
+            <p id="briefText"></p>
+
+            <button class="btn btn-primary" id="briefBtn" type="button">
+              Continue Learning →
+            </button>
+          </div>
+        </section>
+
+        <!-- ENROLLED COURSES -->
+        <section class="courses-section" id="coursesSection" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">YOUR LEARNING JOURNEY</p>
+              <h2>Your Enrolled Courses</h2>
+            </div>
+          </div>
+
+          <div class="course-list" id="courseList"></div>
+
+          <p class="no-match" id="noMatch" hidden>
+            No course or lesson matches your search.
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <!-- Shared Footer -->
+    <div id="footer"></div>
+
+    <!-- Project Scripts -->
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/nav.js"></script>
+
+    <!-- Page Script -->
+    <script src="../js/courses.js"></script>
+  <!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+</body>
+</html>
