@@ -3,16 +3,138 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CourseLab Portal</title>
-  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <title>CourseLab Portal - Learn, Build & Submit Labs</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%236D28D9'/%3E%3Cpath d='M14 9 H22 M16 9 V14.5 L10.2 24.2 Q9.2 26 11.2 26 H24.8 Q26.8 26 25.8 24.2 L20 14.5 V9' stroke='%23FFF' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
   <div id="navbar"></div>
 
-  <main class="container" style="padding: 40px 16px;">
-    <h1>CourseLab Portal</h1>
-    <p>Landing page in progress.</p>
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <span class="tag">Course &amp; Lab Learning Portal</span>
+          <h1 class="hero-title">Master tech tracks through <span>real labs &amp; feedback</span></h1>
+          <p class="hero-subtitle">
+            Follow structured courses, solve hands-on labs, take quizzes, and track your progress all in one clean workspace.
+          </p>
+          <div class="hero-actions">
+            <a href="pages/tracks.html" class="btn btn-primary btn-lg">Explore Tracks</a>
+            <a href="pages/login.html" id="hero-secondary-cta" class="btn btn-secondary btn-lg">Sign In to Enroll</a>
+          </div>
+          <div class="hero-stats" id="hero-stats">
+            <div class="stat-item">
+              <strong id="stat-tracks">--</strong>
+              <span>Learning Tracks</span>
+            </div>
+            <div class="stat-item">
+              <strong id="stat-labs">--</strong>
+              <span>Hands-on Labs</span>
+            </div>
+            <div class="stat-item">
+              <strong>100%</strong>
+              <span>Guided Feedback</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-preview" aria-hidden="true">
+          <div class="preview-card">
+            <div class="preview-header">
+              <span class="tag">Active Track</span>
+              <span class="preview-percent">75%</span>
+            </div>
+            <h2 class="preview-title">Frontend Web Foundations</h2>
+            <p class="preview-meta">Module 3 of 4 &bull; Next: Responsive Lab</p>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: 75%;"></div>
+            </div>
+            <div class="preview-items">
+              <div class="preview-row done">
+                <span class="dot"></span>
+                <span>Semantic HTML &amp; Accessibility</span>
+                <span class="badge-status status-done">Done</span>
+              </div>
+              <div class="preview-row done">
+                <span class="dot"></span>
+                <span>Lab 02: Responsive Grid Layout</span>
+                <span class="badge-status status-done">18/20</span>
+              </div>
+              <div class="preview-row current">
+                <span class="dot"></span>
+                <span>Quiz 02: CSS Flexbox &amp; States</span>
+                <span class="badge-status status-next">Next</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Start Learning</span>
+            <h2 class="section-title">Popular Tracks</h2>
+            <p class="section-subtitle">Preview any syllabus before enrolling and choose the level that fits you.</p>
+          </div>
+          <a href="pages/tracks.html" class="btn btn-secondary">View All Tracks</a>
+        </div>
+
+        <div id="popular-tracks" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section section-surface">
+      <div class="container">
+        <div class="section-head section-head-center">
+          <span class="section-kicker">Simple Workflow</span>
+          <h2 class="section-title">How It Works</h2>
+          <p class="section-subtitle">From discovering a track to getting instructor feedback in four steps.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="card step-card">
+            <span class="step-num">01</span>
+            <h3>Browse Tracks</h3>
+            <p>Filter the catalog by level or topic and preview the full syllabus before committing.</p>
+          </article>
+
+          <article class="card step-card">
+            <span class="step-num">02</span>
+            <h3>Enroll &amp; Learn</h3>
+            <p>Sign in once to unlock lessons, track your completion bar, and always see what is next.</p>
+          </article>
+
+          <article class="card step-card">
+            <span class="step-num">03</span>
+            <h3>Complete Labs &amp; Quizzes</h3>
+            <p>Submit lab solutions and practice with quizzes that keep your best attempt score.</p>
+          </article>
+
+          <article class="card step-card">
+            <span class="step-num">04</span>
+            <h3>Review Feedback</h3>
+            <p>Read instructor scores and comments directly in your history and improve fast.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner">
+          <div class="cta-text">
+            <h2>Ready to start your next lab?</h2>
+            <p>Explore all available tracks and preview every module for free.</p>
+          </div>
+          <a href="pages/tracks.html" class="btn cta-btn btn-lg">Browse Catalog</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="footer"></div>
@@ -20,5 +142,6 @@
   <script src="js/data.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/nav.js"></script>
+  <script src="js/landing.js"></script>
 </body>
 </html>

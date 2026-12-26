@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found - CourseLab Portal</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%236D28D9'/%3E%3Cpath d='M14 9 H22 M16 9 V14.5 L10.2 24.2 Q9.2 26 11.2 26 H24.8 Q26.8 26 25.8 24.2 L20 14.5 V9' stroke='%23FFF' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/error-pages.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container status-page">
+    <section class="status-card" aria-labelledby="notfound-title">
+      <div class="status-icon status-icon-notfound" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          <line x1="8" y1="11" x2="14" y2="11"></line>
+        </svg>
+      </div>
+
+      <span class="status-code status-code-notfound">404 &bull; Page Not Found</span>
+      <h1 id="notfound-title" class="status-title">We couldn't find that page</h1>
+      <p class="status-desc">
+        The link you followed may be broken, or the track and page you are looking for does not exist.
+      </p>
+
+      <div class="status-actions">
+        <a href="../index.html" class="btn btn-primary">Back to Home</a>
+        <a href="tracks.html" class="btn btn-secondary">Explore Tracks</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/nav.js"></script>
+</body>
+</html>

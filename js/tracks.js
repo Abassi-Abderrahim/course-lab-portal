@@ -1,154 +1,241 @@
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, character =>
-    `&#${character.charCodeAt(0)};`
-  );
-}
+let selectedLevel = "All";
+let selectedTopic = "All";
+let searchText = "";
 
-function getLessonCount(track) {
-  return track.modules.reduce((count, module) => count + module.lessons.length, 0);
-}
+const tracksGrid = document.getElementById("tracks-grid");
+const searchInput = document.getElementById("search-input");
+const resultsCount = document.getElementById("results-count");
 
-function getTrackCard(track, enrolled) {
-  const lessonCount = getLessonCount(track);
-  const modules = track.modules.map(module => `
-    <li>${escapeHtml(module.title)} (${module.lessons.length})</li>
-  `).join("");
 
-  const action = enrolled
-    ? '<button class="btn btn-secondary" type="button" disabled>Enrolled</button>'
-    : `<button class="btn btn-primary" type="button" data-enroll="${escapeHtml(track.id)}">Enroll now</button>`;
+const trackImages = {
+    t1: "../assets/images/tracks/frontend.jpg",
+    t2: "../assets/images/tracks/javascript.jpg",
+    t3: "../assets/images/tracks/c-programming.jpg",
+    t4: "../assets/images/tracks/java.jpg",
+    t5: "../assets/images/tracks/git.jpg",
+    t6: "../assets/images/tracks/design.jpg",
+    t7: "../assets/images/tracks/python.jpg",
+    t8: "../assets/images/tracks/nodejs.jpg",
+    t9: "../assets/images/tracks/linux.jpg",
+    t10: "../assets/images/tracks/sql.jpg",
+    t11: "../assets/images/tracks/machine-learning.jpg",
+    t12: "../assets/images/tracks/security.jpg"
+};
 
-  return `
-    <article class="card track-card">
-      <div class="track-meta">
-        <span class="tag">${escapeHtml(track.level)}</span>
-        <span class="tag">${escapeHtml(track.topic)}</span>
-      </div>
-      <h2>${escapeHtml(track.title)}</h2>
-      <p>${escapeHtml(track.description)}</p>
-      <div class="track-stats">
-        <div><strong>${track.modules.length}</strong><span>Modules</span></div>
-        <div><strong>${lessonCount}</strong><span>Lessons</span></div>
-      </div>
-      <details class="track-details">
-        <summary>View modules</summary>
-        <ol>${modules || "<li>No modules added yet.</li>"}</ol>
-      </details>
-      <div class="track-actions">
-        ${action}
-        <span class="tag">${escapeHtml(track.duration)}</span>
-      </div>
-    </article>
-  `;
-}
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+        const entities = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        };
 
-function renderTracks(tracks) {
-  const container = document.getElementById("tracks-grid");
-  const user = getCurrentUser();
-  const enrollments = getEnrollments();
-  const enrolledIds = new Set(
-    user
-      ? enrollments.filter(enrollment => enrollment.userId === user.id).map(enrollment => enrollment.trackId)
-      : []
-  );
-
-  if (!tracks.length) {
-    container.innerHTML = `
-      <div class="state-box track-empty">
-        <h2>No tracks found</h2>
-        <p>Try changing your search or filters.</p>
-      </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = tracks.map(track =>
-    getTrackCard(track, enrolledIds.has(track.id))
-  ).join("");
-}
-
-function applyFilters() {
-  const search = document.getElementById("track-search").value.trim().toLowerCase();
-  const level = document.getElementById("level-filter").value;
-  const topic = document.getElementById("topic-filter").value;
-
-  const filtered = getTracks().filter(track => {
-    const searchable = `${track.title} ${track.description} ${track.topic}`.toLowerCase();
-    return (!search || searchable.includes(search))
-      && (!level || track.level === level)
-      && (!topic || track.topic === topic);
-  });
-
-  document.getElementById("track-count").textContent =
-    `${filtered.length} track${filtered.length === 1 ? "" : "s"} available`;
-  renderTracks(filtered);
-}
-
-function populateFilters(tracks) {
-  const levels = [...new Set(tracks.map(track => track.level))].sort();
-  const topics = [...new Set(tracks.map(track => track.topic))].sort();
-  const levelFilter = document.getElementById("level-filter");
-  const topicFilter = document.getElementById("topic-filter");
-
-  levelFilter.insertAdjacentHTML("beforeend",
-    levels.map(level => `<option value="${escapeHtml(level)}">${escapeHtml(level)}</option>`).join("")
-  );
-  topicFilter.insertAdjacentHTML("beforeend",
-    topics.map(topic => `<option value="${escapeHtml(topic)}">${escapeHtml(topic)}</option>`).join("")
-  );
-}
-
-function enroll(trackId) {
-  const user = getCurrentUser();
-  if (!user) {
-    window.location.href = getPagePath("login.html");
-    return;
-  }
-
-  if (user.role !== "student") {
-    window.location.href = getPagePath("access-denied.html");
-    return;
-  }
-
-  const enrollments = getEnrollments();
-  if (enrollments.some(enrollment =>
-    enrollment.userId === user.id && enrollment.trackId === trackId
-  )) {
-    return;
-  }
-
-  enrollments.push({
-    id: "e" + Date.now(),
-    userId: user.id,
-    trackId,
-    doneLessonIds: []
-  });
-  saveEnrollments(enrollments);
-  applyFilters();
-}
-
-document.addEventListener("DOMContentLoaded", async () => {
-  const app = document.getElementById("tracks-app");
-
-  try {
-    await initData();
-    const tracks = getTracks();
-    populateFilters(tracks);
-    applyFilters();
-
-    document.getElementById("track-search").addEventListener("input", applyFilters);
-    document.getElementById("level-filter").addEventListener("change", applyFilters);
-    document.getElementById("topic-filter").addEventListener("change", applyFilters);
-    app.addEventListener("click", event => {
-      const button = event.target.closest("[data-enroll]");
-      if (button) enroll(button.dataset.enroll);
+        return entities[character];
     });
-  } catch (error) {
-    console.error(error);
-    app.innerHTML = `
-      <div class="state-box state-error">
-        Could not load tracks. Open the project with Live Server and reload.
-      </div>
+}
+
+function countLabs(track) {
+    let total = 0;
+
+    track.modules.forEach(module => {
+        module.lessons.forEach(lesson => {
+            if (lesson.type === "lab") {
+                total++;
+            }
+        });
+    });
+
+    return total;
+}
+
+function createTrackCard(track) {
+    const image = trackImages[track.id] ||
+        "../assets/images/tracks/default.png";
+
+    return `
+        <article class="track-card">
+
+            <img
+                class="track-image"
+                src="${image}"
+                alt="${escapeHTML(track.title)}"
+                loading="lazy"
+            >
+
+            <div class="track-card-content">
+
+                <div class="track-card-top">
+                    <span class="level-badge">
+                        ${escapeHTML(track.level)}
+                    </span>
+
+                    <span class="topic-name">
+                        ${escapeHTML(track.topic)}
+                    </span>
+                </div>
+
+                <h2>${escapeHTML(track.title)}</h2>
+
+                <p class="track-description">
+                    ${escapeHTML(track.description)}
+                </p>
+
+                <div class="track-card-bottom">
+
+                    <div>
+                        <span class="track-stat">
+                            ◷ ${escapeHTML(track.duration)}
+                        </span>
+
+                        <span class="track-stat">
+                            · ${countLabs(track)} Labs
+                        </span>
+                    </div>
+
+                    <button
+                        class="preview-btn"
+                        data-track-id="${escapeHTML(track.id)}"
+                    >
+                        Preview →
+                    </button>
+
+                </div>
+
+            </div>
+        </article>
     `;
-  }
-});
+}
+
+function renderTracks() {
+    const tracks = getTracks();
+
+    const filteredTracks = tracks.filter(track => {
+
+        const matchesLevel =
+            selectedLevel === "All" ||
+            track.level === selectedLevel;
+
+        const matchesTopic =
+            selectedTopic === "All" ||
+            track.topic === selectedTopic;
+
+        const searchableText = (
+            track.title + " " +
+            track.description + " " +
+            track.topic + " " +
+            track.level
+        ).toLowerCase();
+
+        const matchesSearch =
+            searchableText.includes(searchText);
+
+        return matchesLevel && matchesTopic && matchesSearch;
+    });
+
+    resultsCount.textContent =
+        `${filteredTracks.length} tracks available`;
+
+    if (filteredTracks.length === 0) {
+        tracksGrid.innerHTML = `
+            <div class="no-results">
+                <h2>No tracks found</h2>
+                <p>Try another search or change your filters.</p>
+            </div>
+        `;
+
+        return;
+    }
+
+    tracksGrid.innerHTML = filteredTracks
+        .map(createTrackCard)
+        .join("");
+}
+
+function setupFilters() {
+
+    document.querySelectorAll("[data-level]").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            selectedLevel = button.dataset.level;
+
+            document.querySelectorAll("[data-level]")
+                .forEach(btn => btn.classList.remove("active"));
+
+            button.classList.add("active");
+
+            renderTracks();
+        });
+    });
+
+    document.querySelectorAll("[data-topic]").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            selectedTopic = button.dataset.topic;
+
+            document.querySelectorAll("[data-topic]")
+                .forEach(btn => btn.classList.remove("active"));
+
+            button.classList.add("active");
+
+            renderTracks();
+        });
+    });
+}
+
+function setupSearch() {
+
+    searchInput.addEventListener("input", () => {
+
+        searchText = searchInput.value.trim().toLowerCase();
+
+        renderTracks();
+    });
+}
+
+// Navigate to the Syllabus Preview page
+function setupPreview() {
+
+    tracksGrid.addEventListener("click", event => {
+
+        const button = event.target.closest(".preview-btn");
+
+        if (!button) return;
+
+        const trackId = button.dataset.trackId;
+
+        window.location.href =
+            `syllabus.html?trackId=${encodeURIComponent(trackId)}`;
+    });
+}
+
+async function initializeTracksPage() {
+
+    try {
+        await initData();
+
+        renderTracks();
+        setupFilters();
+        setupSearch();
+        setupPreview();
+
+    } catch (error) {
+
+        console.error(error);
+
+        tracksGrid.innerHTML = `
+            <div class="no-results">
+                <h2>Unable to load tracks</h2>
+                <p>Check your data files and try again.</p>
+            </div>
+        `;
+    }
+}
+
+document.addEventListener(
+    "DOMContentLoaded",
+    initializeTracksPage
+);
