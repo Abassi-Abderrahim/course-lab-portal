@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracks Catalog - AetherLab</title>
+
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/tracks.css">
+</head>
+<body>
+
+    <div id="navbar"></div>
+
+    <main class="container tracks-page">
+
+        <section class="catalog-header">
+            <h1>Tracks Catalog</h1>
+            <p>Explore hands-on computer science courses, lab environments, and certification tracks.</p>
+
+            <input
+                type="search"
+                id="search-input"
+                placeholder="Search tracks, languages, or topics..."
+            >
+
+            <div class="filters">
+                <div class="filter-group">
+                    <strong>Level:</strong>
+                    <button class="filter-btn active" data-level="All">All</button>
+                    <button class="filter-btn" data-level="Beginner">Beginner</button>
+                    <button class="filter-btn" data-level="Intermediate">Intermediate</button>
+                    <button class="filter-btn" data-level="Advanced">Advanced</button>
+                </div>
+
+                <div class="filter-group">
+                    <strong>Topic:</strong>
+                    <button class="filter-btn active" data-topic="All">All Topics</button>
+                    <button class="filter-btn" data-topic="Web">Web</button>
+                    <button class="filter-btn" data-topic="CS Core">CS Core</button>
+                    <button class="filter-btn" data-topic="DevOps">DevOps</button>
+                    <button class="filter-btn" data-topic="Design">Design</button>
+                    <button class="filter-btn" data-topic="AI & Data">AI & Data</button>
+                    <button class="filter-btn" data-topic="Backend">Backend</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="tracks-section">
+            <p id="results-count">Loading tracks...</p>
+            <div id="tracks-grid" class="tracks-grid"></div>
+        </section>
+
+    </main>
+
+    <div id="preview-modal" class="preview-modal">
+        <div class="preview-content">
+            <button id="close-modal" class="modal-close">&times;</button>
+            <div id="preview-details"></div>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/nav.js"></script>
+    <script src="../js/tracks.js"></script>
+
+</body>
+</html>
