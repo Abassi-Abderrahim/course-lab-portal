@@ -19,7 +19,7 @@ const trackImages = {
     t9: "../assets/images/tracks/linux.jpg",
     t10: "../assets/images/tracks/sql.jpg",
     t11: "../assets/images/tracks/machine-learning.jpg",
-    t12: "../assets/images/tracks/security.jpg"
+    t12: "../assets/images/tracks/frontend.jpg"
 };
 
 function escapeHTML(value) {
@@ -52,7 +52,7 @@ function countLabs(track) {
 
 function createTrackCard(track) {
     const image = trackImages[track.id] ||
-        "../assets/images/tracks/default.png";
+        "../assets/images/tracks/frontend.jpg";
 
     return `
         <article class="track-card">

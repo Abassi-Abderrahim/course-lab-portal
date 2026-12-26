@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning Tracks | CourseLab Portal</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/tracks.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="tracks-page">
+    <header class="catalog-header">
+      <h1>Learning Tracks</h1>
+      <p>Browse published courses, filter by level or topic, and preview a complete syllabus.</p>
+
+      <label for="search-input" class="sr-only">Search tracks</label>
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Search tracks..."
+        autocomplete="off"
+      >
+
+      <div class="filters">
+        <div class="filter-group" aria-label="Filter by level">
+          <strong>Level:</strong>
+          <button type="button" class="filter-btn active" data-level="All">All</button>
+          <button type="button" class="filter-btn" data-level="Beginner">Beginner</button>
+          <button type="button" class="filter-btn" data-level="Intermediate">Intermediate</button>
+          <button type="button" class="filter-btn" data-level="Advanced">Advanced</button>
+        </div>
+
+        <div class="filter-group" aria-label="Filter by topic">
+          <strong>Topic:</strong>
+          <button type="button" class="filter-btn active" data-topic="All">All</button>
+          <button type="button" class="filter-btn" data-topic="Web">Web</button>
+          <button type="button" class="filter-btn" data-topic="CS Core">CS Core</button>
+          <button type="button" class="filter-btn" data-topic="DevOps">DevOps</button>
+          <button type="button" class="filter-btn" data-topic="Design">Design</button>
+          <button type="button" class="filter-btn" data-topic="AI &amp; Data">AI &amp; Data</button>
+          <button type="button" class="filter-btn" data-topic="Backend">Backend</button>
+        </div>
+      </div>
+    </header>
+
+    <p id="results-count" role="status" aria-live="polite">Loading tracks...</p>
+    <div id="tracks-grid" class="tracks-grid">
+      <div class="skeleton"></div>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/nav.js"></script>
+  <script src="../js/tracks.js"></script>
+</body>
+</html>
