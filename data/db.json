@@ -1,0 +1,6 @@
+{
+  "users": [
+    { "id": 1, "name": "Lina B.", "email": "student@itc.dz", "password": "demo1234", "role": "student" },
+    { "id": 2, "name": "Yacine K.", "email": "admin@itc.dz", "password": "admin1234", "role": "admin" }
+  ]
+}
