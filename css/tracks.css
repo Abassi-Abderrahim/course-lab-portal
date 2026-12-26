@@ -1,0 +1,123 @@
+.page {
+  padding-top: 24px;
+  padding-bottom: 32px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tracks-header {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.tracks-header p {
+  color: var(--text-muted);
+  max-width: 720px;
+}
+
+.track-controls {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.track-controls input,
+.track-controls select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.track-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+}
+
+.track-card h2 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+.track-card p {
+  color: var(--text-muted);
+}
+
+.track-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.track-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.track-stats strong {
+  display: block;
+  color: var(--brand);
+}
+
+.track-stats span {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.track-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.track-details {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.track-details summary {
+  color: var(--brand);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.track-details ol {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-left: 20px;
+}
+
+.track-details li {
+  color: var(--text-muted);
+}
+
+.track-empty {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .track-controls {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}

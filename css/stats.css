@@ -1,0 +1,12 @@
+.page { padding-top: 24px; padding-bottom: 32px; }
+.page h1, .page h2 { margin-bottom: 12px; }
+.form { display: grid; gap: 10px; margin-bottom: 20px; }
+.form input, .form select, .form textarea {
+  width: 100%; padding: 10px; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.row > span { flex: 1; }
+.module { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.big { font-size: 1.8rem; font-weight: 800; color: var(--brand); }
+progress { width: 100%; accent-color: var(--primary); }
