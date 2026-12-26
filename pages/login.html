@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login / Register — ITC Course &amp; Lab Portal</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/login.css">
+</head>
+
+<body>
+  <div id="navbar"></div>
+
+  <main class="login-main">
+    <div class="container">
+      <!-- 1. Loading State -->
+      <section id="login-loading" class="state-box login-state" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="state-title">Loading portal...</p>
+        <p class="state-desc">Preparing authentication and demo accounts.</p>
+      </section>
+
+      <!-- 2. Error State -->
+      <section id="login-error" class="state-box state-error login-state" role="alert" hidden>
+        <p class="state-title">Could not load portal data</p>
+        <p id="login-error-text" class="state-desc">We could not reach the local users data file. Check your Live Server and try again.</p>
+        <button type="button" id="retry-load-btn" class="btn btn-primary">Retry</button>
+      </section>
+
+      <!-- 3. Empty State -->
+      <section id="login-empty" class="state-box login-state" hidden>
+        <p class="state-title">No accounts available yet</p>
+        <p class="state-desc">There are no registered accounts in the portal right now. Create the first student account to continue.</p>
+        <button type="button" id="empty-register-btn" class="btn btn-primary">Create an account</button>
+      </section>
+
+      <!-- Main Login / Register Card -->
+      <div id="login-content" class="login-layout" hidden>
+        <section class="card login-card" aria-labelledby="auth-heading">
+          <span class="tag login-badge">ITC Course &amp; Lab Portal</span>
+          <h1 id="auth-heading" class="login-title">Welcome back</h1>
+          <p id="auth-subtitle" class="login-subtitle">Sign in to follow courses, take quizzes, and submit labs.</p>
+
+          <!-- Notice if user is already signed in -->
+          <div id="session-banner" class="session-banner" hidden>
+            <p id="session-banner-text"></p>
+            <div class="session-banner-actions">
+              <a id="session-continue-link" href="./courses.html" class="btn btn-primary">Continue</a>
+              <button type="button" id="session-logout-btn" class="btn btn-secondary">Switch account</button>
+            </div>
+          </div>
+
+          <!-- Two Tabs: Login / Register -->
+          <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <button
+              type="button"
+              id="tab-login"
+              class="auth-tab active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="auth-form"
+              tabindex="0"
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              id="tab-register"
+              class="auth-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="auth-form"
+              tabindex="-1"
+            >
+              Register
+            </button>
+          </div>
+
+          <form id="auth-form" class="auth-form" novalidate>
+            <!-- Name field (Register only) -->
+            <div id="name-group" class="field-group" hidden>
+              <label for="name">Full name</label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="Example: Lina Boudiaf"
+                autocomplete="name"
+                aria-describedby="name-error"
+              >
+              <small class="field-error" id="name-error" role="alert"></small>
+            </div>
+
+            <!-- Email field -->
+            <div class="field-group">
+              <label for="email">Email address</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Example: student@itc.dz"
+                autocomplete="email"
+                aria-describedby="email-error"
+              >
+              <small class="field-error" id="email-error" role="alert"></small>
+            </div>
+
+            <!-- Password field -->
+            <div class="field-group">
+              <label for="password">Password</label>
+              <div class="password-wrap">
+                <input
+                  type="password"
+                  id="password"
+                  name="password"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  aria-describedby="password-error"
+                >
+                <button
+                  type="button"
+                  id="toggle-pass"
+                  class="toggle-pass"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
+              <small class="field-error" id="password-error" role="alert"></small>
+            </div>
+
+            <!-- Confirm password field (Register only) -->
+            <div id="confirm-group" class="field-group" hidden>
+              <label for="confirm-password">Confirm password</label>
+              <input
+                type="password"
+                id="confirm-password"
+                name="confirm-password"
+                placeholder="Re-enter your password"
+                autocomplete="new-password"
+                aria-describedby="confirm-password-error"
+              >
+              <small class="field-error" id="confirm-password-error" role="alert"></small>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn btn-primary submit-btn">Sign in</button>
+          </form>
+
+          <!-- 4. Form Status (Success / Auth Error) -->
+          <div id="form-status" class="form-status" role="status" aria-live="polite" hidden></div>
+
+          <!-- Demo Accounts -->
+          <div id="demo-box" class="demo-box">
+            <div class="demo-header">
+              <span class="demo-title">Demo accounts (simulation)</span>
+              <span class="demo-hint">Click to autofill</span>
+            </div>
+            <div class="demo-grid">
+              <button
+                type="button"
+                class="demo-btn"
+                data-email="student@itc.dz"
+                data-pass="demo123"
+              >
+                <span class="demo-role">Student</span>
+                <span class="demo-cred">student@itc.dz</span>
+                <span class="demo-pass">Pass: demo123</span>
+              </button>
+              <button
+                type="button"
+                class="demo-btn"
+                data-email="admin@itc.dz"
+                data-pass="admin123"
+              >
+                <span class="demo-role">Admin (Instructor)</span>
+                <span class="demo-cred">admin@itc.dz</span>
+                <span class="demo-pass">Pass: admin123</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/nav.js"></script>
+  <script src="../js/login.js"></script>
+</body>
+</html>
