@@ -1,232 +1,298 @@
+const loadingBox = document.getElementById('login-loading');
+const errorBox = document.getElementById('login-error');
+const errorBoxText = document.getElementById('login-error-text');
+const retryLoadBtn = document.getElementById('retry-load-btn');
+const emptyBox = document.getElementById('login-empty');
+const emptyRegisterBtn = document.getElementById('empty-register-btn');
+const loginContent = document.getElementById('login-content');
+
+const authHeading = document.getElementById('auth-heading');
+const authSubtitle = document.getElementById('auth-subtitle');
+const sessionBanner = document.getElementById('session-banner');
+const sessionBannerText = document.getElementById('session-banner-text');
+const sessionContinueLink = document.getElementById('session-continue-link');
+const sessionLogoutBtn = document.getElementById('session-logout-btn');
+
 const loginTab = document.getElementById('tab-login');
 const registerTab = document.getElementById('tab-register');
-const registerFields = document.getElementById('register-fields');
-const confirmPasswordFields = document.getElementById('confirm-password-fields');
-const submitBtn = document.getElementById('submit-btn');
 const form = document.getElementById('auth-form');
+
+const nameGroup = document.getElementById('name-group');
+const nameInput = document.getElementById('name');
 const emailInput = document.getElementById('email');
 const passwordInput = document.getElementById('password');
+const confirmGroup = document.getElementById('confirm-group');
+const confirmInput = document.getElementById('confirm-password');
 const togglePassBtn = document.getElementById('toggle-pass');
-const message = document.getElementById('form-message');
+const submitBtn = document.getElementById('submit-btn');
+const formStatus = document.getElementById('form-status');
 const demoBox = document.getElementById('demo-box');
 
-const PASSWORD_RULE_MSG = 'Use at least 8 characters, with letters and numbers.';
+const PASSWORD_RULE_MSG = 'Use at least 8 characters, including letters and numbers.';
 let isRegisterMode = false;
 
-// Apply saved theme if user toggled dark mode on another page
-const savedTheme = localStorage.getItem('portal_theme') || localStorage.getItem('theme');
-if (savedTheme === 'dark') {
-  document.documentElement.setAttribute('data-theme', 'dark');
+function setViewState(state) {
+  loadingBox.hidden = state !== 'loading';
+  errorBox.hidden = state !== 'error';
+  emptyBox.hidden = state !== 'empty';
+  loginContent.hidden = state !== 'ready';
 }
 
-// Preload JSON data into localStorage
-initData().catch(() => {
-  message.textContent = 'Failed to load portal data. Please refresh.';
-});
+function getSafeReturnUrl(user) {
+  const params = new URLSearchParams(window.location.search);
+  const redirect = params.get('redirect') || params.get('returnUrl');
 
-function getNameInput() {
-  return document.getElementById('name');
+  if (redirect && !/^https?:\/\//i.test(redirect) && !redirect.startsWith('//')) {
+    return redirect;
+  }
+
+  const trackId = params.get('id') || params.get('track') || params.get('trackId');
+  if (trackId) {
+    return `${getPagePath('syllabus.html')}?id=${encodeURIComponent(trackId)}`;
+  }
+
+  if (user && user.role === 'admin') {
+    return getPagePath('stats.html');
+  }
+  return getPagePath('courses.html');
 }
 
-function getConfirmPasswordInput() {
-  return document.getElementById('confirm-password');
+function showFieldError(inputEl, errorId, text) {
+  const errorEl = document.getElementById(errorId);
+  if (errorEl) errorEl.textContent = text;
+  if (inputEl) inputEl.setAttribute('aria-invalid', 'true');
 }
 
-function showError(id, text) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = text;
+function clearFieldError(inputEl, errorId) {
+  const errorEl = document.getElementById(errorId);
+  if (errorEl) errorEl.textContent = '';
+  if (inputEl) inputEl.removeAttribute('aria-invalid');
+}
+
+function showFormStatus(type, text) {
+  formStatus.textContent = text;
+  formStatus.className = `form-status ${type === 'success' ? 'is-success' : 'is-error'}`;
+  formStatus.hidden = false;
 }
 
 function clearMessages() {
-  document.querySelectorAll('.error').forEach((e) => {
-    e.textContent = '';
-  });
-  message.textContent = '';
-  message.classList.remove('is-success');
+  clearFieldError(nameInput, 'name-error');
+  clearFieldError(emailInput, 'email-error');
+  clearFieldError(passwordInput, 'password-error');
+  clearFieldError(confirmInput, 'confirm-password-error');
+  formStatus.textContent = '';
+  formStatus.className = 'form-status';
+  formStatus.hidden = true;
+}
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function isStrongPassword(value) {
   return value.length >= 8 && /[a-zA-Z]/.test(value) && /[0-9]/.test(value);
 }
 
-function redirectAfterAuth(user) {
-  const trackId = new URLSearchParams(window.location.search).get('id');
+function setMode(registerMode) {
+  isRegisterMode = registerMode;
 
-  if (user.role === 'admin') {
-    window.location.href = getPagePath('stats.html');
-  } else if (trackId) {
-    window.location.href = `${getPagePath('syllabus.html')}?id=${encodeURIComponent(trackId)}`;
-  } else {
-    window.location.href = getPagePath('courses.html');
-  }
-}
+  nameGroup.hidden = !registerMode;
+  confirmGroup.hidden = !registerMode;
+  demoBox.hidden = registerMode;
 
-function showRegister(isRegister) {
-  isRegisterMode = isRegister;
+  loginTab.classList.toggle('active', !registerMode);
+  registerTab.classList.toggle('active', registerMode);
+  loginTab.setAttribute('aria-selected', String(!registerMode));
+  registerTab.setAttribute('aria-selected', String(registerMode));
+  loginTab.tabIndex = registerMode ? -1 : 0;
+  registerTab.tabIndex = registerMode ? 0 : -1;
 
-  if (isRegister) {
-    registerFields.innerHTML = `
-      <div class="field-group">
-        <label for="name">Full name</label>
-        <div class="input-wrap">
-          <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.42 0-8 2.01-8 4.5V20h16v-1.5c0-2.49-3.58-4.5-8-4.5z"/>
-          </svg>
-          <input type="text" id="name" placeholder="Example: Lina Benali" autocomplete="name" aria-describedby="name-error">
-        </div>
-        <small class="error" id="name-error" role="alert"></small>
-      </div>
-    `;
+  authHeading.textContent = registerMode ? 'Create your account' : 'Welcome back';
+  authSubtitle.textContent = registerMode
+    ? 'Register as a student to enroll in tracks and submit labs.'
+    : 'Sign in to follow courses, take quizzes, and submit labs.';
 
-    confirmPasswordFields.innerHTML = `
-      <div class="field-group">
-        <label for="confirm-password">Confirm password</label>
-        <div class="input-wrap has-toggle">
-          <input
-            type="${passwordInput.type}"
-            id="confirm-password"
-            placeholder="Re-enter your password"
-            autocomplete="new-password"
-            aria-describedby="confirm-password-error"
-          >
-        </div>
-        <small class="error" id="confirm-password-error" role="alert"></small>
-      </div>
-    `;
-  } else {
-    registerFields.innerHTML = '';
-    confirmPasswordFields.innerHTML = '';
-  }
+  passwordInput.setAttribute('autocomplete', registerMode ? 'new-password' : 'current-password');
+  passwordInput.placeholder = registerMode ? 'At least 8 chars (letters & numbers)' : 'Enter your password';
+  submitBtn.textContent = registerMode ? 'Create account' : 'Sign in';
 
-  if (demoBox) {
-    demoBox.style.display = isRegister ? 'none' : 'block';
-  }
-
-  passwordInput.setAttribute(
-    'autocomplete',
-    isRegister ? 'new-password' : 'current-password'
-  );
-  passwordInput.placeholder = isRegister ? 'Example: abcdefg8' : 'Enter your password';
-  loginTab.classList.toggle('active', !isRegister);
-  registerTab.classList.toggle('active', isRegister);
-  loginTab.setAttribute('aria-selected', String(!isRegister));
-  registerTab.setAttribute('aria-selected', String(isRegister));
-  submitBtn.textContent = isRegister ? 'Create account' : 'Sign in';
   clearMessages();
 }
 
-async function handleLogin() {
-  await initData();
-  const result = login(emailInput.value, passwordInput.value);
-
-  if (!result.ok) {
-    message.textContent = result.error;
+function checkExistingSession() {
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!currentUser) {
+    sessionBanner.hidden = true;
     return;
   }
 
-  message.textContent = 'Signed in! Redirecting...';
-  message.classList.add('is-success');
-
-  setTimeout(() => {
-    redirectAfterAuth(result.user);
-  }, 350);
+  sessionBannerText.textContent = `Signed in as ${currentUser.name} (${currentUser.role}).`;
+  sessionContinueLink.href = getSafeReturnUrl(currentUser);
+  sessionBanner.hidden = false;
 }
 
-async function handleRegister() {
-  await initData();
-  const nameInput = getNameInput();
-  const result = register(
-    nameInput ? nameInput.value : '',
-    emailInput.value,
-    passwordInput.value
-  );
+async function bootLoginPage() {
+  setViewState('loading');
 
-  if (!result.ok) {
-    showError('email-error', result.error);
-    return;
+  try {
+    await initData();
+    const users = getUsers();
+
+    if (!Array.isArray(users) || users.length === 0) {
+      setViewState('empty');
+      return;
+    }
+
+    setViewState('ready');
+    checkExistingSession();
+
+    const params = new URLSearchParams(window.location.search);
+    setMode(params.get('mode') === 'register');
+  } catch (err) {
+    errorBoxText.textContent =
+      (err && err.message) || 'Failed to load portal data. Please check your connection and retry.';
+    setViewState('error');
   }
-
-  message.textContent = 'Account created! Redirecting...';
-  message.classList.add('is-success');
-
-  setTimeout(() => {
-    redirectAfterAuth(result.user);
-  }, 350);
 }
 
-loginTab.addEventListener('click', () => showRegister(false));
-registerTab.addEventListener('click', () => showRegister(true));
+/* Tab clicks & keyboard navigation (ArrowLeft / ArrowRight) */
+loginTab.addEventListener('click', () => setMode(false));
+registerTab.addEventListener('click', () => setMode(true));
 
-document.querySelectorAll('.demo-item').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    showRegister(false);
-    emailInput.value = btn.dataset.email || '';
-    passwordInput.value = btn.dataset.pass || '';
-    clearMessages();
+[loginTab, registerTab].forEach((tab) => {
+  tab.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const nextIsRegister = tab === loginTab;
+      setMode(nextIsRegister);
+      (nextIsRegister ? registerTab : loginTab).focus();
+    }
   });
 });
 
-togglePassBtn?.addEventListener('click', () => {
-  const isVisible = passwordInput.type === 'text';
-  const nextType = isVisible ? 'password' : 'text';
+/* Clear field error while typing */
+nameInput.addEventListener('input', () => clearFieldError(nameInput, 'name-error'));
+emailInput.addEventListener('input', () => clearFieldError(emailInput, 'email-error'));
+passwordInput.addEventListener('input', () => clearFieldError(passwordInput, 'password-error'));
+confirmInput.addEventListener('input', () => clearFieldError(confirmInput, 'confirm-password-error'));
+
+/* Show / hide password */
+togglePassBtn.addEventListener('click', () => {
+  const showing = passwordInput.type === 'text';
+  const nextType = showing ? 'password' : 'text';
   passwordInput.type = nextType;
-
-  const confirmInput = getConfirmPasswordInput();
-  if (confirmInput) confirmInput.type = nextType;
-
-  togglePassBtn.setAttribute('aria-pressed', String(!isVisible));
-  togglePassBtn.setAttribute('aria-label', isVisible ? 'Show password' : 'Hide password');
+  confirmInput.type = nextType;
+  togglePassBtn.textContent = showing ? 'Show' : 'Hide';
+  togglePassBtn.setAttribute('aria-pressed', String(!showing));
+  togglePassBtn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
 });
 
+/* Demo account autofill */
+document.querySelectorAll('.demo-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setMode(false);
+    emailInput.value = btn.dataset.email || '';
+    passwordInput.value = btn.dataset.pass || '';
+    clearMessages();
+    submitBtn.focus();
+  });
+});
+
+/* Retry & empty-state actions */
+retryLoadBtn.addEventListener('click', () => {
+  bootLoginPage();
+});
+
+emptyRegisterBtn.addEventListener('click', () => {
+  setViewState('ready');
+  setMode(true);
+  nameInput.focus();
+});
+
+sessionLogoutBtn.addEventListener('click', () => {
+  localStorage.removeItem('portal_session');
+  sessionBanner.hidden = true;
+  emailInput.focus();
+});
+
+/* Submit handler */
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearMessages();
-  let valid = true;
 
-  const nameInput = getNameInput();
-  if (isRegisterMode && (!nameInput || nameInput.value.trim() === '')) {
-    showError('name-error', 'Please enter your name.');
-    valid = false;
+  let firstInvalid = null;
+  const emailVal = emailInput.value.trim();
+  const passwordVal = passwordInput.value;
+
+  if (isRegisterMode && nameInput.value.trim().length < 2) {
+    showFieldError(nameInput, 'name-error', 'Please enter your full name (at least 2 characters).');
+    firstInvalid = firstInvalid || nameInput;
   }
 
-  if (!emailInput.value.trim().includes('@')) {
-    showError('email-error', 'Please enter a valid email.');
-    valid = false;
+  if (!isValidEmail(emailVal)) {
+    showFieldError(emailInput, 'email-error', 'Please enter a valid email address.');
+    firstInvalid = firstInvalid || emailInput;
   }
 
-  const password = passwordInput.value;
   if (isRegisterMode) {
-    if (!isStrongPassword(password)) {
-      showError('password-error', PASSWORD_RULE_MSG);
-      valid = false;
+    if (!isStrongPassword(passwordVal)) {
+      showFieldError(passwordInput, 'password-error', PASSWORD_RULE_MSG);
+      firstInvalid = firstInvalid || passwordInput;
     }
-
-    const confirmInput = getConfirmPasswordInput();
-    if (!confirmInput || confirmInput.value === '') {
-      showError('confirm-password-error', 'Please confirm your password.');
-      valid = false;
-    } else if (confirmInput.value !== password) {
-      showError('confirm-password-error', 'Passwords do not match.');
-      valid = false;
+    if (confirmInput.value === '') {
+      showFieldError(confirmInput, 'confirm-password-error', 'Please confirm your password.');
+      firstInvalid = firstInvalid || confirmInput;
+    } else if (confirmInput.value !== passwordVal) {
+      showFieldError(confirmInput, 'confirm-password-error', 'Passwords do not match.');
+      firstInvalid = firstInvalid || confirmInput;
     }
-  } else if (password === '') {
-    showError('password-error', 'Please enter your password.');
-    valid = false;
+  } else if (passwordVal === '') {
+    showFieldError(passwordInput, 'password-error', 'Please enter your password.');
+    firstInvalid = firstInvalid || passwordInput;
   }
 
-  if (!valid) return;
+  if (firstInvalid) {
+    firstInvalid.focus();
+    return;
+  }
 
   submitBtn.disabled = true;
-  const prevText = submitBtn.textContent;
-  submitBtn.textContent = isRegisterMode ? 'Creating...' : 'Signing in...';
+  const originalLabel = submitBtn.textContent;
+  submitBtn.textContent = isRegisterMode ? 'Creating account...' : 'Signing in...';
 
   try {
-    if (isRegisterMode) await handleRegister();
-    else await handleLogin();
+    await initData();
+    const result = isRegisterMode
+      ? register(nameInput.value, emailVal, passwordVal)
+      : login(emailVal, passwordVal);
+
+    if (!result.ok) {
+      if (isRegisterMode && result.error.toLowerCase().includes('email')) {
+        showFieldError(emailInput, 'email-error', result.error);
+        emailInput.focus();
+      } else {
+        showFormStatus('error', result.error);
+      }
+      return;
+    }
+
+    const destination = getSafeReturnUrl(result.user);
+    showFormStatus(
+      'success',
+      isRegisterMode
+        ? `Account created! Welcome, ${result.user.name}. Redirecting...`
+        : `Welcome back, ${result.user.name}! Redirecting...`
+    );
+
+    setTimeout(() => {
+      window.location.href = destination;
+    }, 500);
   } catch {
-    message.textContent = 'Something went wrong. Please try again.';
+    showFormStatus('error', 'Something went wrong while signing in. Please try again.');
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = prevText;
+    submitBtn.textContent = originalLabel;
   }
 });
+
+bootLoginPage();
