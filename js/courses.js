@@ -1,766 +1,1140 @@
 (() => {
   "use strict";
 
-  // =========================================
-  // CONFIGURATION
-  // =========================================
-
   const CONFIG = {
-    links: {
-      history: "", // Handled inline on this page so it never opens an empty page
-      catalog: "tracks.html",
-      syllabus: "",
-    },
-    lessonPage: "", // Kept empty for single-page inline video theater
+    links: { catalog: "tracks.html", syllabus: "" },
+    lessonPage: "", // empty = inline video theater
+    quizPage: "",   // teammate quiz page (if window.onOpenQuizSlot is not set)
+    devRole: "admin", // test without login, localhost only: "admin", "student" or "" (off)
   };
-
-  const FALLBACK_USER_ID = "u1";
   const PROGRESS_KEY = "courselab_completed_lessons_v1";
 
-  const $ = (id) => document.getElementById(id);
-
   let activeCourseId = null;
+  let courseFilter = "all";
   let historyExpanded = false;
+  let instructorTab = "cohort";
+  let editingLessonId = null;
+  let allCourses = [];
+  let currentUser = null;
+  let currentTracks = [];
+  let currentEnrollments = [];
+  let currentSubmissions = [];
 
-  // =========================================
-  // HELPERS
-  // =========================================
+  // ---------- Helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+  const nid = (v) => String(v ?? "").trim();
+  const low = (v) => nid(v).toLowerCase();
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const isAdmin = (u) => low(u?.role) === "admin";
+  const isQuiz = (l) => ["quiz", "quizzes", "exam", "test"].includes(low(l?.type));
+  const typeLabel = (l) =>
+    isQuiz(l) ? "Quiz" : { lab: "Lab", reading: "Reading" }[low(l?.type)] || "Lesson";
+  const call = (name, ...args) =>
+    typeof window[name] === "function" ? window[name](...args) : undefined;
+  const scrollTo = (el) => el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
-  const esc = (value) =>
-    String(value ?? "").replace(
-      /[&<>"']/g,
-      (char) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#039;",
-        })[char],
-    );
-
-  function getPagePath(page) {
+  function pagePath(page) {
     if (!page) return "#";
-
-    const inPages = window.location.pathname.includes("/pages/");
-    if (page === "index.html") {
-      return inPages ? "../index.html" : "./index.html";
-    }
+    if (typeof window.getPagePath === "function") return window.getPagePath(page);
+    const inPages = location.pathname.includes("/pages/");
+    if (page === "index.html") return inPages ? "../index.html" : "./index.html";
     return inPages ? `./${page}` : `./pages/${page}`;
   }
 
-  function getAllLessons(track) {
-    return (track.modules || [])
-      .flatMap((module) =>
-        (module.lessons || []).map((lesson) => ({
-          ...lesson,
-          moduleTitle: module.title,
-        })),
-      )
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  function lessonUrl(page, course, lesson) {
+    const url = new URL(pagePath(page), location.href);
+    url.searchParams.set("trackId", course.track.id);
+    url.searchParams.set("lessonId", lesson.id);
+    return url.href;
   }
 
-  function getVideoEmbed(lesson) {
-    const raw =
-      lesson.videoUrl || lesson.video || lesson.embedUrl || lesson.url || "";
-    const ytId = lesson.youtubeId || "";
+  function prereqText(p) {
+    const list = Array.isArray(p) ? p : [p];
+    return list.map(nid).filter(Boolean).join(", ") || "None";
+  }
 
-    if (ytId) {
-      return {
-        type: "iframe",
-        src: `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0`,
-      };
-    }
+  function allLessons(track) {
+    return (Array.isArray(track?.modules) ? track.modules : [])
+      .flatMap((m, mi) => (m.lessons || []).map((l, li) => ({
+        ...l,
+        moduleId: m.id || `mod_${mi}`,
+        moduleTitle: m.title || `Module ${mi + 1}`,
+        _order: l.order ?? li,
+      })))
+      .sort((a, b) => a._order - b._order);
+  }
 
-    if (!raw) return null;
+  const YT = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/;
 
-    const ytMatch = raw.match(
-      /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/,
-    );
-    if (ytMatch) {
-      return {
-        type: "iframe",
-        src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`,
-      };
-    }
-
-    const vimeoMatch = raw.match(/vimeo\.com\/(\d+)/);
-    if (vimeoMatch) {
-      return {
-        type: "iframe",
-        src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`,
-      };
-    }
-
-    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(raw)) {
-      return { type: "video", src: raw };
-    }
-
+  function videoEmbed(lesson) {
+    const raw = lesson.videoUrl || lesson.video || lesson.embedUrl || lesson.url || "";
+    const yt = lesson.youtubeId || raw.match(YT)?.[1];
+    if (yt) return { type: "iframe", src: `https://www.youtube.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0` };
+    if (!raw || /^\s*(javascript|data|vbscript):/i.test(raw)) return null;
+    const vimeo = raw.match(/vimeo\.com\/(\d+)/);
+    if (vimeo) return { type: "iframe", src: `https://player.vimeo.com/video/${vimeo[1]}?autoplay=1` };
+    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(raw)) return { type: "video", src: raw };
     return { type: "iframe", src: raw };
   }
 
-  // =========================================
-  // LESSON PROGRESS (SEEDED BY PORTAL ENROLLMENTS)
-  // =========================================
+  // ---------- User and progress ----------
+  function resolveUser(users) {
+    const session = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+    if (session) {
+      const id = nid(session.id), email = low(session.email);
+      return users.find((u) => (id && nid(u.id) === id) || (email && low(u.email) === email)) || session;
+    }
+    const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+    return local && CONFIG.devRole ? users.find((u) => low(u.role) === CONFIG.devRole) : null;
+  }
 
-  function getSavedDoneIds(userId, trackId, initialIds = []) {
+  function readStore() {
+    try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}"); } catch { return {}; }
+  }
+  function writeStore(userId, trackId, ids) {
     try {
-      const store = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
-      const key = `${userId}_${trackId}`;
-      if (Array.isArray(store[key])) return store[key];
-
-      store[key] = [...initialIds];
+      const store = readStore();
+      store[`${nid(userId)}_${nid(trackId)}`] = ids;
       localStorage.setItem(PROGRESS_KEY, JSON.stringify(store));
-      return store[key];
-    } catch {
-      return [...initialIds];
-    }
+    } catch { /* storage full or blocked */ }
+  }
+  const cleanIds = (ids) => [...new Set((Array.isArray(ids) ? ids : []).map(nid).filter(Boolean))];
+
+  function doneIdsFor(userId, trackId, initial = []) {
+    const saved = readStore()[`${nid(userId)}_${nid(trackId)}`];
+    if (Array.isArray(saved)) return cleanIds(saved);
+    const seed = cleanIds(initial);
+    writeStore(userId, trackId, seed);
+    return seed;
   }
 
-  function syncEnrollmentDoneIds(userId, trackId, doneIds) {
-    if (
-      typeof getEnrollments !== "function" ||
-      typeof saveEnrollments !== "function"
-    ) {
-      return;
+  function toggleDone(userId, trackId, lessonId, initial) {
+    const set = new Set(doneIdsFor(userId, trackId, initial));
+    const lid = nid(lessonId);
+    set.has(lid) ? set.delete(lid) : set.add(lid);
+    const ids = [...set];
+    writeStore(userId, trackId, ids);
+    if (typeof getEnrollments === "function" && typeof saveEnrollments === "function") {
+      currentEnrollments = getEnrollments().map((e) =>
+        nid(e.userId) === nid(userId) && nid(e.trackId) === nid(trackId) ? { ...e, doneLessonIds: ids } : e);
+      saveEnrollments(currentEnrollments);
     }
-    const enrollments = getEnrollments();
-    const updated = enrollments.map((entry) =>
-      entry.userId === userId && entry.trackId === trackId
-        ? { ...entry, doneLessonIds: [...doneIds] }
-        : entry,
-    );
-    saveEnrollments(updated);
+    return ids;
   }
 
-  function toggleLessonDone(userId, trackId, lessonId, initialIds = []) {
-    try {
-      const store = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
-      const key = `${userId}_${trackId}`;
-      const base = Array.isArray(store[key]) ? store[key] : initialIds;
-      const current = new Set(base);
-
-      if (current.has(lessonId)) {
-        current.delete(lessonId);
-      } else {
-        current.add(lessonId);
-      }
-
-      const nextIds = [...current];
-      store[key] = nextIds;
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(store));
-      syncEnrollmentDoneIds(userId, trackId, nextIds);
-      return nextIds;
-    } catch {
-      return [...initialIds];
+  // ---------- Course data ----------
+  function studentEnrollments(enrollments, userId) {
+    const map = new Map();
+    for (const e of enrollments) {
+      const tid = nid(e.trackId);
+      if (nid(e.userId) !== nid(userId) || !tid) continue;
+      const prev = map.get(tid);
+      map.set(tid, {
+        ...(prev || e),
+        userId: nid(userId),
+        trackId: tid,
+        doneLessonIds: cleanIds([...(prev?.doneLessonIds || []), ...(e.doneLessonIds || [])]),
+      });
     }
+    return [...map.values()];
   }
 
-  // =========================================
-  // COURSE DATA
-  // =========================================
+  function buildCourse(enrollment, track, adminView = false) {
+    const lessons = allLessons(track);
+    const base = {
+      track, lessons, total: lessons.length, modulesCount: (track.modules || []).length,
+      isAdminView: adminView, isEnrolled: true, isLocked: false,
+      enrollment: null, enrolledCount: 0, completed: 0, percentage: 0, next: lessons[0] || null,
+    };
+    if (adminView) {
+      base.enrolledCount = new Set(currentEnrollments
+        .filter((e) => nid(e.trackId) === nid(track.id)).map((e) => nid(e.userId))).size;
+      return base;
+    }
+    if (!enrollment) return { ...base, isEnrolled: false, isLocked: true };
 
-  function buildCourse(enrollment, track) {
-    const lessons = getAllLessons(track);
-    const seedIds = enrollment.initialDoneIds || enrollment.doneLessonIds || [];
-    const completedIds = getSavedDoneIds(enrollment.userId, track.id, seedIds);
-
-    const completed = lessons.filter((lesson) =>
-      completedIds.includes(lesson.id),
-    ).length;
-
-    const total = lessons.length;
-    const percentage = total ? Math.round((completed / total) * 100) : 0;
-
-    const next =
-      lessons.find((lesson) => !completedIds.includes(lesson.id)) || null;
-
+    const seed = enrollment.initialDoneIds || enrollment.doneLessonIds || [];
+    const done = doneIdsFor(enrollment.userId, track.id, seed);
+    const completed = lessons.filter((l) => done.includes(nid(l.id))).length;
     return {
-      enrollment: {
-        ...enrollment,
-        initialDoneIds: seedIds,
-        doneLessonIds: completedIds,
-      },
-      track,
-      lessons,
+      ...base,
+      enrolledCount: 1,
+      enrollment: { ...enrollment, initialDoneIds: seed, doneLessonIds: done },
       completed,
-      total,
-      percentage,
-      next,
+      percentage: lessons.length ? Math.round((completed / lessons.length) * 100) : 0,
+      next: lessons.find((l) => !done.includes(nid(l.id))) || null,
     };
   }
 
-  // =========================================
-  // INLINE COMPLETED LESSONS HISTORY DRAWER
-  // =========================================
+  // a student starts course n only after finishing every course before it
+  function applyLocks(courses) {
+    let blocker = null;
+    for (const c of courses) {
+      if (c.isAdminView || !c.isEnrolled) continue;
+      c.waitingFor = blocker;
+      if (!blocker && c.completed < c.total) blocker = c.track.title;
+    }
+    return courses;
+  }
 
-  function renderHistoryDrawer(courses, forceOpen = null) {
+  function rebuildCourses() {
+    if (isAdmin(currentUser)) return currentTracks.map((t) => buildCourse(null, t, true));
+    const mine = new Map(studentEnrollments(currentEnrollments, currentUser.id).map((e) => [e.trackId, e]));
+    return applyLocks(currentTracks
+      .filter((t) => t?.published)
+      .map((t) => buildCourse(mine.get(nid(t.id)) || null, t))
+      .sort((a, b) => b.isEnrolled - a.isEnrolled));
+  }
+
+  // ---------- Admin changes ----------
+  function orderTrack(track) {
+    let seq = 1;
+    const modules = (track.modules || []).map((m, i) => ({
+      ...m,
+      id: m.id || `mod_${i}`,
+      lessons: [...(m.lessons || [])]
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .map((l) => ({ ...l, order: seq++ })),
+    }));
+    return { ...track, modules };
+  }
+
+  function persist(tracks, focusId) {
+    if (typeof saveTracks === "function") saveTracks(tracks);
+    currentTracks = tracks;
+    allCourses = rebuildCourses();
+    syncDashboard(focusId || activeCourseId);
+    renderConsole();
+  }
+
+  const changeTrack = (trackId, fn) =>
+    currentTracks.map((t) => (nid(t.id) === nid(trackId) ? orderTrack(fn(orderTrack(t))) : t));
+
+  const mapModules = (track, fn) => ({
+    ...track,
+    modules: track.modules.map((m) => ({ ...m, lessons: fn(m.lessons) })),
+  });
+
+  function updateLesson(trackId, lessonId, { title, type }) {
+    editingLessonId = null;
+    persist(changeTrack(trackId, (t) => mapModules(t, (ls) => ls.map((l) =>
+      nid(l.id) === nid(lessonId) ? { ...l, title: title.trim() || l.title, type: type || l.type } : l))), trackId);
+  }
+
+  function deleteLesson(trackId, lessonId) {
+    if (!confirm("Delete this lesson?")) return;
+    editingLessonId = null;
+    closeTheater();
+    persist(changeTrack(trackId, (t) => mapModules(t, (ls) =>
+      ls.filter((l) => nid(l.id) !== nid(lessonId)))), trackId);
+  }
+
+  function moveLesson(trackId, lessonId, step) {
+    const tracks = currentTracks.map((track) => {
+      if (nid(track.id) !== nid(trackId)) return track;
+      const t = orderTrack(track);
+      const flat = allLessons(t);
+      const from = flat.findIndex((l) => nid(l.id) === nid(lessonId));
+      const to = from + step;
+      if (from < 0 || to < 0 || to >= flat.length) return track;
+      const [moved] = flat.splice(from, 1);
+      // join the module of the lesson being passed
+      moved.moduleId = flat[from < to ? to - 1 : to].moduleId;
+      flat.splice(to, 0, moved);
+      const clean = flat.map(({ moduleTitle, _order, ...l }, i) => ({ ...l, order: i + 1 }));
+      return { ...t, modules: t.modules.map((m) => ({
+        ...m, lessons: clean.filter((l) => nid(l.moduleId) === nid(m.id)),
+      })) };
+    });
+    persist(tracks, trackId);
+  }
+
+  function addLesson(trackId, data) {
+    return changeTrack(trackId, (t) => {
+      let mod = t.modules.find((m) => nid(m.id) === nid(data.moduleId));
+      if (!mod) {
+        mod = { id: `mod_${Date.now()}`, title: nid(data.newModuleTitle) || "New Module", lessons: [] };
+        t.modules.push(mod);
+      }
+      const url = nid(data.videoUrl);
+      mod.lessons.push({
+        id: `l_${Date.now()}`,
+        moduleId: mod.id,
+        title: nid(data.title),
+        type: data.type || "lesson",
+        duration: nid(data.duration) || "20 min",
+        videoUrl: url,
+        youtubeId: url.match(YT)?.[1] || "",
+        description: nid(data.description),
+        order: allLessons(t).length + 1,
+      });
+      return t;
+    });
+  }
+
+  // ---------- History drawer ----------
+  function renderHistory(open = historyExpanded) {
     const host = $("timelinePanel");
     if (!host) return;
-
-    if (typeof forceOpen === "boolean") {
-      historyExpanded = forceOpen;
-    }
-
-    host.querySelectorAll('[data-link="history"]').forEach((btn) => {
-      btn.textContent = historyExpanded
-        ? "Hide Completed History"
-        : "View Full Submission History";
-    });
+    historyExpanded = open;
+    const btn = host.querySelector('[data-link="history"]');
+    if (btn) btn.textContent = open ? "Hide Submission History" : "View Full Submission History";
 
     let drawer = $("inlineHistoryDrawer");
-    if (!historyExpanded) {
-      if (drawer) drawer.hidden = true;
-      return;
-    }
-
+    if (!open) { if (drawer) drawer.hidden = true; return; }
     if (!drawer) {
       drawer = document.createElement("div");
       drawer.id = "inlineHistoryDrawer";
       drawer.className = "history-drawer";
-      const anchorBtn = host.querySelector('[data-link="history"]');
-      if (anchorBtn) {
-        anchorBtn.insertAdjacentElement("afterend", drawer);
-      } else {
-        host.append(drawer);
-      }
+      btn ? btn.after(drawer) : host.append(drawer);
     }
 
-    const rows = [];
+    const subs = new Map(currentSubmissions
+      .filter((s) => nid(s.userId) === nid(currentUser.id))
+      .map((s) => [`${nid(s.trackId)}_${nid(s.lessonId)}`, s]));
 
-    courses.forEach((course) => {
-      course.enrollment.doneLessonIds.forEach((lessonId) => {
-        const lesson = course.lessons.find((l) => l.id === lessonId);
-        if (!lesson) return;
-
-        rows.push({
-          title: lesson.title,
-          trackCode: (course.track.id || "COURSE").toUpperCase(),
-          trackTitle: course.track.title,
-          status: "completed",
-          date: "Synced",
-        });
-      });
-    });
+    const rows = allCourses.filter((c) => c.enrollment).flatMap((c) =>
+      c.enrollment.doneLessonIds.map((id) => {
+        const lesson = c.lessons.find((l) => nid(l.id) === id);
+        if (!lesson) return "";
+        const sub = subs.get(`${nid(c.track.id)}_${id}`);
+        return `
+          <div class="history-row" role="button" tabindex="0" title="Open this item"
+            data-track="${esc(c.track.id)}" data-lesson="${esc(id)}">
+            <div class="history-row-main">
+              <span class="course-code">${esc(nid(c.track.code || c.track.id).toUpperCase())}</span>
+              <div>
+                <div class="history-row-title">${esc(lesson.title)}</div>
+                <div class="history-row-sub">${esc(c.track.title)} · ${esc(sub?.date || "Synced")}</div>
+              </div>
+            </div>
+            <div class="history-row-badges">
+              ${typeof sub?.score === "number" ? `<span class="history-score">${sub.score}/20</span>` : ""}
+              <span class="course-category">${esc(sub?.status || "completed")}</span>
+            </div>
+          </div>`;
+      })).filter(Boolean);
 
     drawer.innerHTML = `
       <div class="history-drawer-head">
         <span>Completed Lessons Log</span>
         <strong>${rows.length} ${rows.length === 1 ? "entry" : "entries"}</strong>
       </div>
-      ${
-        rows.length
-          ? `<div class="history-drawer-list">
-              ${rows
-                .map(
-                  (row) => `
-                <div class="history-row">
-                  <div class="history-row-main">
-                    <span class="course-code">${esc(row.trackCode)}</span>
-                    <div>
-                      <div class="history-row-title">${esc(row.title)}</div>
-                      <div class="history-row-sub">${esc(row.trackTitle)} · ${esc(row.date)}</div>
-                    </div>
-                  </div>
-                  <div class="history-row-badges">
-                    <span class="course-category">${esc(row.status)}</span>
-                  </div>
-                </div>
-              `,
-                )
-                .join("")}
-            </div>`
-          : `<p class="history-empty">No completed lessons yet.</p>`
-      }
-    `;
-
+      ${rows.length ? `<div class="history-drawer-list">${rows.join("")}</div>`
+        : `<p class="history-empty">No completed lessons yet.</p>`}`;
     drawer.hidden = false;
+    drawer.onclick = (e) => openFromHistory(e.target.closest(".history-row"));
+    drawer.onkeydown = (e) => {
+      if (!["Enter", " "].includes(e.key) || !e.target.matches(".history-row")) return;
+      e.preventDefault();
+      openFromHistory(e.target);
+    };
   }
 
-  // =========================================
-  // INLINE VIDEO THEATER DOCK (BELOW TIMELINE)
-  // =========================================
+  function openFromHistory(row) {
+    if (!row) return;
+    const { track, lesson } = row.dataset;
+    const course = allCourses.find((c) => nid(c.track.id) === nid(track));
+    if (!course) return;
+    editingLessonId = null;
+    closeTheater();
+    if ($("search")) $("search").value = "";
+    syncDashboard(course.track.id);
+    openLesson(course, course.lessons.find((l) => nid(l.id) === lesson));
+  }
 
-  function closeLessonTheater() {
+  // ---------- Instructor console ----------
+  function cohortHtml(users) {
+    const students = users.filter((u) => low(u.role || "student") === "student");
+    if (!students.length) return `<p class="history-empty">No students found.</p>`;
+    return `<div class="instructor-list">${students.map((s) => {
+      const list = studentEnrollments(currentEnrollments, s.id);
+      const lines = list.map((e) => {
+        const track = currentTracks.find((t) => nid(t.id) === e.trackId);
+        const lessons = track ? allLessons(track) : [];
+        const done = doneIdsFor(s.id, e.trackId, e.doneLessonIds);
+        const n = lessons.filter((l) => done.includes(nid(l.id))).length;
+        const pct = lessons.length ? Math.round((n / lessons.length) * 100) : 0;
+        return `<div class="history-row-sub">
+          <strong>${esc(nid(track?.code || e.trackId).toUpperCase())}</strong> — ${esc(track?.title || e.trackId)}
+          (${n}/${lessons.length} lessons · <strong>${pct}%</strong>)</div>`;
+      }).join("");
+      return `<article class="instructor-row">
+        <div>
+          <strong>${esc(s.name)}</strong>
+          <span class="history-row-sub"> · ${esc(s.email || s.id)}</span>
+          ${lines || `<div class="history-row-sub">Not enrolled in any course yet</div>`}
+        </div>
+        <span class="course-category">${plural(list.length, "course")}</span>
+      </article>`;
+    }).join("")}</div>`;
+  }
+
+  function tracksHtml(users) {
+    const names = new Map(users.map((u) => [nid(u.id), u.name]));
+    return `<div class="instructor-list">${currentTracks.map((t) => {
+      const who = [...new Set(currentEnrollments
+        .filter((e) => nid(e.trackId) === nid(t.id))
+        .map((e) => names.get(nid(e.userId)) || e.userId))];
+      return `<article class="instructor-row">
+        <div>
+          <strong>${esc(t.title)}</strong>
+          <div class="history-row-sub">
+            ${esc(nid(t.id).toUpperCase())} · ${esc(t.level || "")} · ${plural(allLessons(t).length, "lesson")} ·
+            <strong>${plural(who.length, "student")}</strong> ${who.length ? `(${esc(who.join(", "))})` : ""}
+          </div>
+        </div>
+        <div class="history-row-badges">
+          <span class="course-category">${t.published ? "Published" : "Draft"}</span>
+          <label class="btn btn-secondary">${t.image ? "Change Photo" : "Add Photo"}
+            <input type="file" accept="image/*" data-photo="${esc(t.id)}" hidden /></label>
+          <button type="button" class="btn btn-secondary" data-publish="${esc(t.id)}">${t.published ? "Unpublish" : "Publish"}</button>
+        </div>
+      </article>`;
+    }).join("")}</div>`;
+  }
+
+  const field = (label, control, extra = "") =>
+    `<label class="instructor-field ${extra}"><span>${label}</span>${control}</label>`;
+  const input = (name, attrs = "") => `<input name="${name}" class="instructor-input" ${attrs} />`;
+
+  function renderPushForm(body) {
+    if (!currentTracks.length) {
+      body.innerHTML = `<p class="history-empty">No tracks found.</p>`;
+      return;
+    }
+    const selected = currentTracks.find((t) => nid(t.id) === nid(activeCourseId)) || currentTracks[0];
+    body.innerHTML = `
+      <form class="instructor-form">
+        <div class="instructor-form-grid">
+          ${field("Track", `<select name="trackId" class="instructor-input">${currentTracks.map((t) =>
+            `<option value="${esc(t.id)}" ${t === selected ? "selected" : ""}>${esc(t.title)}</option>`).join("")}</select>`)}
+          ${field("Module", `<select name="moduleId" class="instructor-input"></select>`)}
+          ${field("New Module Title", input("newModuleTitle"))}
+          ${field("Lesson Title", input("title", "required"))}
+          ${field("Type", `<select name="type" class="instructor-input"><option value="lesson">Lesson</option><option value="lab">Lab</option><option value="quiz">Quiz</option><option value="reading">Reading</option></select>`)}
+          ${field("Duration", input("duration", 'value="20 min"'))}
+          ${field("Video / YouTube / MP4 URL", input("videoUrl", 'type="url"'), "instructor-field-wide")}
+          ${field("Description", `<textarea name="description" class="instructor-textarea" rows="2"></textarea>`, "instructor-field-wide")}
+        </div>
+        <div class="instructor-form-actions">
+          <button type="submit" class="btn btn-primary">Push Lesson to Track</button>
+          <span id="pushLessonFeedback" class="instructor-status" aria-live="polite"></span>
+        </div>
+      </form>`;
+
+    const form = body.querySelector("form");
+    const { trackId, moduleId, newModuleTitle } = form.elements;
+    const toggleNew = () => { newModuleTitle.closest("label").hidden = moduleId.value !== "__new__"; };
+    const fillModules = () => {
+      const t = currentTracks.find((x) => nid(x.id) === nid(trackId.value));
+      moduleId.innerHTML = (t?.modules || []).map((m, i) =>
+        `<option value="${esc(m.id || `mod_${i}`)}">${esc(m.title)}</option>`).join("") +
+        `<option value="__new__">+ Create new module</option>`;
+      toggleNew();
+    };
+    trackId.onchange = fillModules;
+    moduleId.onchange = toggleNew;
+    fillModules();
+
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (!data.title.trim()) return;
+      persist(addLesson(data.trackId, data), data.trackId);
+      if ($("pushLessonFeedback")) $("pushLessonFeedback").textContent = `Pushed "${data.title.trim()}".`;
+    };
+  }
+
+  // resize before saving: full-size photos would fill localStorage
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff"; // JPEG has no transparency
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("This file is not a readable image."));
+      };
+      img.src = url;
+    });
+  }
+
+  function renderTrackForm(body) {
+    const levels = ["Beginner", "Intermediate", "Advanced"];
+    body.innerHTML = `
+      <form class="instructor-form">
+        <div class="instructor-form-grid">
+          ${field("Track Title", input("title", "required"))}
+          ${field("Topic", input("topic", 'value="Web"'))}
+          ${field("Level", `<select name="level" class="instructor-input">${levels.map((v) => `<option>${v}</option>`).join("")}</select>`)}
+          ${field("Duration", input("duration", 'value="4 weeks"'))}
+          ${field("Prerequisites", input("prerequisites", 'placeholder="None"'))}
+          ${field("First Module Title", input("moduleTitle", 'value="Module 1"'))}
+          ${field("Description", `<textarea name="description" class="instructor-textarea" rows="2"></textarea>`, "instructor-field-wide")}
+          ${field("Track Photo", input("photo", 'type="file" accept="image/*"'), "instructor-field-wide")}
+        </div>
+        <div class="instructor-form-actions">
+          <label><input type="checkbox" name="published" /> Publish now</label>
+          <button type="submit" class="btn btn-primary">Push New Track</button>
+          <span class="instructor-status" aria-live="polite"></span>
+        </div>
+      </form>`;
+
+    const form = body.querySelector("form");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      const title = nid(data.title);
+      if (!title) return;
+      if (currentTracks.some((t) => low(t.title) === low(title))) {
+        form.querySelector(".instructor-status").textContent = "A track with this title already exists.";
+        return;
+      }
+      const submit = form.querySelector('[type="submit"]');
+      let image = "";
+      if (data.photo?.size) {
+        submit.disabled = true;
+        try {
+          image = await shrinkImage(data.photo);
+        } catch (error) {
+          form.querySelector(".instructor-status").textContent = error.message;
+          submit.disabled = false;
+          return;
+        }
+      }
+      // next free id after t1, t2, ...
+      const last = Math.max(0, ...currentTracks.map((t) => Number(nid(t.id).match(/\d+$/)?.[0] || 0)));
+      const id = `t${last + 1}`;
+      const track = {
+        id, title, image,
+        topic: nid(data.topic),
+        level: data.level,
+        duration: nid(data.duration),
+        description: nid(data.description),
+        prerequisites: nid(data.prerequisites) || "None",
+        published: data.published === "on",
+        modules: [{ id: `mod_${Date.now()}`, title: nid(data.moduleTitle) || "Module 1", lessons: [] }],
+      };
+      courseFilter = "all";
+      instructorTab = "push"; // next step: add its lessons
+      persist([...currentTracks, track], id);
+      if ($("pushLessonFeedback")) $("pushLessonFeedback").textContent = `Track "${title}" created. Add its first lesson.`;
+    };
+  }
+
+  function renderConsole() {
+    $("instructorPanel")?.remove();
+    const anchor = $("timelinePanel");
+    if (!isAdmin(currentUser) || !anchor) return;
+
+    const users = typeof getUsers === "function" ? getUsers() : [];
+    const tab = (id, label) =>
+      `<button type="button" class="btn ${instructorTab === id ? "btn-primary" : "btn-secondary"} instructor-tab" data-tab="${id}">${label}</button>`;
+    const panel = document.createElement("section");
+    panel.id = "instructorPanel";
+    panel.className = "panel instructor-panel";
+    panel.innerHTML = `
+      <div class="section-heading">
+        <div>
+          <h2>Instructor Console</h2>
+          <p class="instructor-sub">Monitor students and manage tracks</p>
+        </div>
+        <div class="instructor-tabs">
+          ${tab("cohort", "Students")}${tab("tracks", `Tracks (${currentTracks.length})`)}${tab("push", "Push Lesson")}${tab("newtrack", "New Track")}
+        </div>
+      </div>
+      <div></div>`;
+    anchor.before(panel);
+
+    const body = panel.lastElementChild;
+    if (instructorTab === "cohort") body.innerHTML = cohortHtml(users);
+    else if (instructorTab === "tracks") body.innerHTML = tracksHtml(users);
+    else if (instructorTab === "newtrack") renderTrackForm(body);
+    else renderPushForm(body);
+
+    panel.onchange = async (e) => {
+      const { photo } = e.target.dataset;
+      const file = e.target.files?.[0];
+      if (!photo || !file) return;
+      try {
+        const image = await shrinkImage(file);
+        persist(currentTracks.map((t) => (nid(t.id) === photo ? { ...t, image } : t)));
+      } catch (error) {
+        alert(error.message);
+      }
+    };
+    panel.onclick = (e) => {
+      const tabBtn = e.target.closest("[data-tab]");
+      const pub = e.target.closest("[data-publish]");
+      if (tabBtn) { instructorTab = tabBtn.dataset.tab; renderConsole(); }
+      if (pub) persist(currentTracks.map((t) =>
+        nid(t.id) === pub.dataset.publish ? { ...t, published: !t.published } : t));
+    };
+  }
+
+  // ---------- Theater ----------
+  function closeTheater() {
     const dock = $("lessonTheater");
     if (!dock) return;
     dock.hidden = true;
-    const player = $("theaterPlayer");
-    if (player) player.innerHTML = "";
+    $("theaterPlayer").innerHTML = "";
   }
 
-  function openLessonTheater(course, lesson, onToggleComplete) {
-    const host =
-      $("timelinePanel") || $("brief") || document.querySelector("main");
-    if (!host) return;
-
-    let dock = $("lessonTheater");
-    if (!dock) {
-      dock = document.createElement("section");
-      dock.id = "lessonTheater";
-      dock.className = "lesson-theater";
-      dock.innerHTML = `
-        <div class="theater-topbar">
-          <div class="theater-heading">
-            <span class="course-category" id="theaterModule"></span>
-            <h3 id="theaterTitle"></h3>
-            <p class="theater-meta" id="theaterMeta"></p>
-          </div>
-          <button type="button" class="round" id="theaterClose" aria-label="Close video">✕</button>
+  function theaterDock() {
+    if ($("lessonTheater")) return $("lessonTheater");
+    const dock = document.createElement("section");
+    dock.id = "lessonTheater";
+    dock.className = "lesson-theater";
+    dock.innerHTML = `
+      <div class="theater-topbar">
+        <div class="theater-heading">
+          <span class="course-category" id="theaterModule"></span>
+          <h3 id="theaterTitle"></h3>
+          <p class="theater-meta" id="theaterMeta"></p>
         </div>
+        <button type="button" class="round" id="theaterClose" aria-label="Close">✕</button>
+      </div>
+      <div class="theater-body">
+        <div class="theater-player" id="theaterPlayer"></div>
+        <aside class="theater-side">
+          <p class="theater-desc" id="theaterDesc"></p>
+          <button type="button" class="btn btn-primary" id="theaterCompleteBtn"></button>
+        </aside>
+      </div>`;
+    $("timelinePanel")?.append(dock);
+    $("theaterClose").onclick = closeTheater;
+    return dock;
+  }
 
-        <div class="theater-body">
-          <div class="theater-player" id="theaterPlayer"></div>
-          <aside class="theater-side">
-            <p class="theater-desc" id="theaterDesc"></p>
-            <button type="button" class="btn btn-primary" id="theaterCompleteBtn"></button>
-          </aside>
-        </div>
-      `;
-      host.append(dock);
-      $("theaterClose").addEventListener("click", closeLessonTheater);
-    }
+  function openLesson(course, lesson = course?.next || course?.lessons[0]) {
+    if (!course || course.isLocked || course.waitingFor || !lesson) return;
+    const quiz = isQuiz(lesson);
+    const page = quiz ? (window.onOpenQuizSlot ? "" : CONFIG.quizPage) : CONFIG.lessonPage;
+    if (page) { location.href = lessonUrl(page, course, lesson); return; }
 
-    const isDone = course.enrollment.doneLessonIds.includes(lesson.id);
-
-    $("theaterModule").textContent =
-      `${course.track.title} • ${lesson.moduleTitle || "Module"}`;
+    const dock = theaterDock();
+    const done = (course.enrollment?.doneLessonIds || []).includes(nid(lesson.id));
+    $("theaterModule").textContent = `${course.track.title} • ${lesson.moduleTitle}`;
     $("theaterTitle").textContent = lesson.title;
     $("theaterMeta").textContent = [
-      lesson.type ? lesson.type.toUpperCase() : "VIDEO LESSON",
+      nid(lesson.type || "video lesson").toUpperCase(),
       lesson.duration || "20 min",
-      isDone ? "Completed" : "Not yet completed",
+      done ? "Completed" : "Not yet completed",
     ].join(" · ");
+    $("theaterDesc").textContent = lesson.description || lesson.summary ||
+      (quiz ? "Take the quiz, then mark it complete." : `Watch "${lesson.title}" and mark it complete once you finish.`);
 
     const player = $("theaterPlayer");
-    const media = getVideoEmbed(lesson);
-
+    const media = quiz ? null : videoEmbed(lesson);
+    player.classList.toggle("quiz-panel", quiz);
     if (media?.type === "video") {
-      player.innerHTML = `<video controls autoplay playsinline preload="metadata" src="${esc(media.src)}"></video>`;
-    } else if (media?.type === "iframe") {
-      player.innerHTML = `
-        <iframe
-          src="${esc(media.src)}"
-          title="${esc(lesson.title)}"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen></iframe>`;
+      player.innerHTML = `<video controls autoplay playsinline src="${esc(media.src)}"></video>`;
+    } else if (media) {
+      player.innerHTML = `<iframe src="${esc(media.src)}" title="${esc(lesson.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
     } else {
-      player.innerHTML = `<div class="theater-empty">No video URL found on this lesson yet.</div>`;
+      player.innerHTML = `<div class="theater-empty">${quiz ? "Quiz module slot reserved." : "No video URL on this lesson yet."}</div>`;
     }
+    if (quiz) call("onOpenQuizSlot", {
+      course, lesson, mountEl: player, onComplete: () => toggleLesson(course, lesson.id),
+    });
 
-    $("theaterDesc").textContent =
-      lesson.description ||
-      lesson.summary ||
-      `Watch "${lesson.title}" and mark it complete once you finish.`;
-
-    const completeBtn = $("theaterCompleteBtn");
-    completeBtn.textContent = isDone
-      ? "✓ Completed (Mark Not Yet)"
-      : "Mark as Completed";
-    completeBtn.onclick = () => {
-      onToggleComplete(lesson.id);
-      closeLessonTheater();
-    };
-
+    const btn = $("theaterCompleteBtn");
+    btn.disabled = course.isAdminView;
+    btn.textContent = course.isAdminView ? "Preview Mode (Instructor)"
+      : done ? "✓ Completed (Mark Not Yet)" : "Mark as Completed";
+    btn.onclick = () => { toggleLesson(course, lesson.id); closeTheater(); };
     dock.hidden = false;
-    dock.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    scrollTo(dock);
   }
 
-  // =========================================
-  // CENTRAL DASHBOARD SYNC
-  // =========================================
-
-  function applyLessonToggle(course, lessonId, courses) {
-    const updatedIds = toggleLessonDone(
-      course.enrollment.userId,
-      course.track.id,
-      lessonId,
-      course.enrollment.initialDoneIds,
-    );
-
-    course.enrollment.doneLessonIds = updatedIds;
-
-    const rebuilt = buildCourse(course.enrollment, course.track);
-    Object.assign(course, rebuilt);
-
-    const nextActiveId = course.next
-      ? course.track.id
-      : courses.find((c) => c.next)?.track.id || course.track.id;
-
-    syncDashboard(nextActiveId, courses);
+  // ---------- Dashboard ----------
+  function toggleLesson(course, lessonId) {
+    if (!course?.enrollment || course.waitingFor) return;
+    course.enrollment.doneLessonIds = toggleDone(
+      course.enrollment.userId, course.track.id, lessonId, course.enrollment.initialDoneIds);
+    Object.assign(course, buildCourse(course.enrollment, course.track));
+    syncDashboard(course.track.id);
   }
 
-  function syncDashboard(selectedTrackId, courses) {
-    const current =
-      courses.find((c) => c.track.id === selectedTrackId) ||
-      courses.find((c) => c.next) ||
-      courses[0];
-
-    if (!current) return;
-    activeCourseId = current.track.id;
-
-    renderTimeline(current, courses);
-    renderBrief(current, courses);
-    renderCourses(courses);
-    if (historyExpanded) {
-      renderHistoryDrawer(courses, true);
+  function syncDashboard(trackId) {
+    applyLocks(allCourses);
+    const open = allCourses.filter((c) => !c.isLocked);
+    const current = open.find((c) => nid(c.track.id) === nid(trackId)) || open[0];
+    activeCourseId = current?.track.id ?? null;
+    if (current) {
+      renderTimeline(current);
+      renderBrief(current);
+      if (historyExpanded) renderHistory();
     }
+    renderFilters();
+    applySearch();
   }
 
-  // =========================================
-  // NAVIGATION / OPEN TASK
-  // =========================================
-
-  function openLesson(course, specificLesson, courses) {
-    const targetLesson = specificLesson || course.next || course.lessons[0];
-    if (!targetLesson) return;
-
-    if (CONFIG.lessonPage) {
-      const url = new URL(getPagePath(CONFIG.lessonPage), window.location.href);
-      url.searchParams.set("trackId", course.track.id);
-      url.searchParams.set("lessonId", targetLesson.id);
-      window.location.href = url.href;
-      return;
-    }
-
-    openLessonTheater(course, targetLesson, (lessonId) =>
-      applyLessonToggle(course, lessonId, courses),
-    );
-  }
-
-  // =========================================
-  // TIMELINE
-  // =========================================
-
-  function renderTimeline(course, courses) {
+  function renderTimeline(course) {
     const timeline = $("timeline");
     if (!timeline) return;
+    const admin = course.isAdminView;
+    const done = course.enrollment?.doneLessonIds || [];
+    const btn = (action, id, icon, title, cls = "", off = false) =>
+      `<button type="button" class="timeline-action-btn ${cls}" data-action="${action}" data-id="${esc(id)}" title="${title}" ${off ? "disabled" : ""}>${icon}</button>`;
 
-    timeline.innerHTML = course.lessons
-      .map((lesson, index) => {
-        const isDone = course.enrollment.doneLessonIds.includes(lesson.id);
-        const isNext = course.next?.id === lesson.id;
-        const statusText = isDone
-          ? "Completed"
-          : isNext
-            ? "Up next"
-            : "Not started";
-        const marker = isDone ? "✓" : isNext ? "▶" : index + 1;
-
-        return `
-        <div
-          class="timeline-item ${isDone ? "completed" : ""} ${isNext ? "current" : ""}"
-          data-lesson-id="${esc(lesson.id)}"
-          role="button"
-          tabindex="0">
-          <span
-            class="timeline-marker"
-            title="${isDone ? "Mark as not completed" : "Mark as completed"}"
-            aria-label="${isDone ? "Mark as not completed" : "Mark as completed"}">${marker}</span>
-          <span class="timeline-title">${esc(lesson.title)}</span>
-          <div class="timeline-meta">
-            <span class="timeline-status">${statusText}</span>
+    timeline.innerHTML = course.lessons.map((l, i) => {
+      const id = nid(l.id);
+      if (admin && editingLessonId === id) {
+        const type = low(l.type || "lesson");
+        return `<li class="timeline-item is-editing" data-lesson-id="${esc(id)}">
+          <span class="timeline-marker">${i + 1}</span>
+          <div class="timeline-edit-fields">
+            <input class="instructor-input timeline-edit-title" value="${esc(l.title)}" aria-label="Lesson title" />
+            <select class="instructor-input timeline-edit-type" aria-label="Lesson type">
+              ${["lesson", "lab", "quiz", "reading"].map((v) => `<option value="${v}" ${v === type ? "selected" : ""}>${v}</option>`).join("")}
+            </select>
           </div>
+          <div class="timeline-admin-actions">${btn("save", id, "✓", "Save", "is-save")}${btn("cancel", id, "✕", "Cancel")}</div>
+        </li>`;
+      }
+      const isDone = !admin && done.includes(id);
+      const blocked = !!course.waitingFor;
+      const isNext = !admin && !blocked && nid(course.next?.id) === id;
+      const label = typeLabel(l);
+      const status = isDone ? `${label} Completed`
+        : isNext ? `${label} up next`
+        : label;
+      const shownStatus = blocked ? `${label} · Finish previous course to open` : status;
+      return `<li class="timeline-item ${isDone ? "completed" : ""} ${isNext ? "current" : ""} ${blocked ? "is-blocked" : ""}" aria-disabled="${blocked}" data-lesson-id="${esc(id)}" role="button" tabindex="0">
+        <span class="timeline-marker">${isDone ? "✓" : isNext ? "▶" : i + 1}</span>
+        <span class="timeline-title">${esc(l.title)}</span>
+        <div class="timeline-meta">
+          <span class="timeline-status">${esc(shownStatus)}</span>
+          ${admin ? `<div class="timeline-admin-actions">
+            ${btn("up", id, "↑", "Move up", "", i === 0)}
+            ${btn("down", id, "↓", "Move down", "", i === course.lessons.length - 1)}
+            ${btn("edit", id, "✎", "Edit lesson")}
+            ${btn("delete", id, "🗑", "Delete lesson", "is-danger")}
+          </div>` : ""}
         </div>
-      `;
-      })
-      .join("");
+      </li>`;
+    }).join("");
 
-    if ($("taskCount")) {
-      $("taskCount").textContent =
-        `${course.completed}/${course.total} lessons completed`;
-    }
+    timeline.onclick = (e) => {
+      const row = e.target.closest(".timeline-item");
+      if (!row) return;
+      const action = e.target.closest("[data-action]")?.dataset.action;
+      const id = row.dataset.lessonId;
+      const tid = course.track.id;
+      if (action === "up") moveLesson(tid, id, -1);
+      else if (action === "down") moveLesson(tid, id, 1);
+      else if (action === "delete") deleteLesson(tid, id);
+      else if (action === "edit" || action === "cancel") {
+        editingLessonId = action === "edit" ? id : null;
+        renderTimeline(course);
+        applySearch();
+      } else if (action === "save") {
+        updateLesson(tid, id, {
+          title: row.querySelector(".timeline-edit-title").value,
+          type: row.querySelector(".timeline-edit-type").value,
+        });
+      } else if (!row.classList.contains("is-editing")) {
+        if (!admin && e.target.closest(".timeline-marker")) toggleLesson(course, id);
+        else openLesson(course, course.lessons.find((l) => nid(l.id) === id));
+      }
+    };
+    timeline.onkeydown = (e) => {
+      if (!e.target.classList.contains("timeline-item") || !["Enter", " "].includes(e.key)) return;
+      e.preventDefault();
+      openLesson(course, course.lessons.find((l) => nid(l.id) === e.target.dataset.lessonId));
+    };
 
-    timeline.querySelectorAll(".timeline-item").forEach((item) => {
-      const lessonId = item.dataset.lessonId;
-      const markerBtn = item.querySelector(".timeline-marker");
-
-      markerBtn?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        applyLessonToggle(course, lessonId, courses);
-      });
-
-      const activate = () => {
-        const lesson = course.lessons.find((l) => l.id === lessonId);
-        if (!lesson) return;
-        openLesson(course, lesson, courses);
+    let add = $("timelineQuickAdd");
+    if (admin) {
+      if (!add) {
+        add = document.createElement("form");
+        add.id = "timelineQuickAdd";
+        add.className = "timeline-quick-add";
+        timeline.after(add);
+      }
+      add.hidden = false;
+      add.innerHTML = `
+        <input name="title" class="instructor-input" placeholder="Add a new lesson or lab to ${esc(course.track.title)}..." required />
+        <select name="type" class="instructor-input"><option value="lesson">Lesson</option><option value="lab">Lab</option><option value="quiz">Quiz</option></select>
+        <button type="submit" class="btn btn-primary">+ Add</button>`;
+      add.onsubmit = (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(add));
+        if (!data.title.trim()) return;
+        data.moduleId = course.track.modules?.[0]?.id || "mod_0";
+        data.newModuleTitle = "Module 1";
+        persist(addLesson(course.track.id, data), course.track.id);
       };
+    } else if (add) add.hidden = true;
 
-      item.addEventListener("click", activate);
-      item.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          activate();
-        }
-      });
-    });
+    if ($("taskCount")) $("taskCount").textContent = admin
+      ? `${course.total} lessons · Editable` : `${course.total} Tasks`;
   }
 
-  // =========================================
-  // BRIEF FOR TODAY
-  // =========================================
-
-  function renderBrief(course, courses) {
-    if ($("briefTitle")) {
-      $("briefTitle").textContent = course.next
-        ? `You're ${course.percentage}% through ${course.track.title}`
-        : `You completed ${course.track.title}!`;
+  function renderBrief(course) {
+    const title = $("briefTitle"), text = $("briefText"), btn = $("briefBtn");
+    if (!title || !text || !btn) return;
+    const { track, next } = course;
+    if (course.isAdminView) {
+      title.textContent = `Editing ${track.title}`;
+      text.textContent = `${plural(course.enrolledCount, "student")} enrolled · ${course.modulesCount} modules · ${course.total} lessons. Edit, reorder, or add lessons in the timeline.`;
+      btn.innerHTML = `Preview First Lesson <span>▷</span>`;
+      btn.disabled = !course.lessons.length;
+      btn.onclick = () => openLesson(course, course.lessons[0]);
+      return;
     }
-
-    if ($("briefText")) {
-      $("briefText").textContent = course.next
-        ? `Complete ${course.next.title} to stay ahead of the cohort milestone and unlock the next module.`
-        : `Congratulations! You have finished every lesson and lab in ${course.track.title}.`;
+    if (course.waitingFor) {
+      title.textContent = `${track.title} is waiting`;
+      text.textContent = `You must finish ${course.waitingFor} to open its lessons, labs and quizzes.`;
+      btn.innerHTML = "Finish previous course to open";
+      btn.disabled = true;
+      return;
     }
-
-    if ($("briefBtn")) {
-      $("briefBtn").innerHTML = course.next
-        ? `Continue Learning <span>▷</span>`
-        : `Completed`;
-
-      $("briefBtn").disabled = !course.next;
-
-      $("briefBtn").onclick = () => openLesson(course, course.next, courses);
-    }
+    title.textContent = next ? `You're ${course.percentage}% through ${track.title}` : `You completed ${track.title}!`;
+    text.textContent = next ? `Complete ${next.title} to stay ahead and unlock the next module.`
+      : `You have finished every lesson and lab in ${track.title}.`;
+    btn.innerHTML = next ? `Open ${typeLabel(next)} <span>▷</span>` : "Completed";
+    btn.disabled = !next;
+    btn.onclick = () => openLesson(course, next);
   }
 
-  // =========================================
-  // COURSE CARDS
-  // =========================================
+  // ---------- Search, filters, cards ----------
+  const query = () => low($("search")?.value);
 
-  function renderCourses(courses) {
-    const container = $("courseList");
-    if (!container) return;
-
-    container.innerHTML = courses
-      .map((course) => {
-        const track = course.track;
-        const code = (track.code || track.id || "T1").toUpperCase();
-        const status = course.percentage === 100 ? "Completed" : "In Progress";
-        const isActive = course.track.id === activeCourseId;
-
-        return `
-        <article
-          class="course-card ${isActive ? "is-active" : ""}"
-          data-course-id="${esc(track.id)}">
-          <div class="course-card-top">
-            <div class="course-card-meta-row">
-              <span class="course-code">${esc(code)}</span>
-              <span class="course-category">${status}</span>
-            </div>
-
-            <h3>${esc(track.title)}</h3>
-
-            <p class="course-next">
-              ${
-                course.next
-                  ? `Next: ${esc(course.next.title)}`
-                  : "All lessons completed"
-              }
-            </p>
-          </div>
-
-          <div class="course-progress">
-            <div class="progress-info">
-              <span>Progress</span>
-              <strong>${course.percentage}%</strong>
-            </div>
-
-            <div class="progress-bar">
-              <div
-                class="progress-fill"
-                style="width: ${course.percentage}%">
-              </div>
-            </div>
-
-            <button
-              class="continue-btn"
-              data-continue="${esc(track.id)}"
-              ${course.next ? "" : "disabled"}>
-              ${course.next ? "Continue Learning →" : "Completed"}
-            </button>
-          </div>
-        </article>
-      `;
-      })
-      .join("");
-
-    container.querySelectorAll("[data-continue]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const course = courses.find(
-          (item) => item.track.id === button.dataset.continue,
-        );
-        if (!course) return;
-
-        const wasAlreadyActive = activeCourseId === course.track.id;
-        closeLessonTheater();
-        syncDashboard(course.track.id, courses);
-
-        if (wasAlreadyActive && course.next) {
-          openLesson(course, course.next, courses);
-        } else {
-          $("timelinePanel")?.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest",
-          });
-        }
-      });
-    });
+  function matches(course, q) {
+    const t = course.track;
+    const filters = {
+      all: true,
+      published: !!t.published,
+      draft: !t.published,
+      enrolled: course.isEnrolled,
+      locked: course.isLocked,
+      completed: course.isEnrolled && course.percentage === 100,
+    };
+    if (!filters[courseFilter]) return false;
+    const status = course.isAdminView ? (t.published ? "published" : "draft")
+      : course.isEnrolled ? "enrolled" : "locked not enrolled";
+    return !q || [t.id, t.code, t.title, t.topic, t.level, t.description,
+      prereqText(t.prerequisites), status, ...course.lessons.map((l) => l.title)]
+      .some((v) => low(v).includes(q));
   }
 
-  // =========================================
-  // SEARCH
-  // =========================================
+  function applySearch() {
+    const q = query();
+    const list = allCourses.filter((c) => matches(c, q));
+    renderCourses(list);
+    if ($("noMatch")) $("noMatch").hidden = list.length > 0 || !allCourses.length;
+    // while searching, hide the panels above so results show under the search box
+    const hasOpen = allCourses.some((c) => !c.isLocked);
+    ["brief", "timelinePanel"].forEach((id) => { if ($(id)) $(id).hidden = !!q || !hasOpen; });
+    if ($("instructorPanel")) $("instructorPanel").hidden = !!q;
+  }
 
-  function setupSearch(courses) {
+  // names related to the typed text: starts with it, then a word starts with it, then contains it
+  function suggest(q) {
+    if (!q) return [];
+    const names = new Set(allCourses.filter((c) => matches(c, ""))
+      .flatMap((c) => [c.track.title, ...c.lessons.map((l) => l.title)]));
+    const rank = (n) => low(n).startsWith(q) ? 0
+      : low(n).split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q)) ? 1
+      : low(n).includes(q) ? 2 : 3;
+    return [...names].filter((n) => n && rank(n) < 3).sort((x, y) => rank(x) - rank(y)).slice(0, 6);
+  }
+
+  function setupSuggestions() {
     const search = $("search");
     if (!search) return;
+    const list = document.createElement("ul");
+    list.className = "suggestions";
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    search.after(list);
+    search.setAttribute("autocomplete", "off");
+    let items = [], index = -1;
 
-    search.addEventListener("input", () => {
-      const query = search.value.trim().toLowerCase();
+    const draw = () => {
+      list.innerHTML = items.map((n, i) => {
+        const at = low(n).indexOf(query());
+        const end = at + query().length;
+        const text = at < 0 ? esc(n)
+          : `${esc(n.slice(0, at))}<mark>${esc(n.slice(at, end))}</mark>${esc(n.slice(end))}`;
+        return `<li role="option" data-i="${i}" aria-selected="${i === index}">${text}</li>`;
+      }).join("");
+      list.hidden = !items.length;
+    };
+    const close = () => { items = []; index = -1; draw(); };
+    const pick = (i) => {
+      search.value = items[i];
+      applySearch();
+      close();
+    };
 
-      const filtered = courses.filter(
-        (course) =>
-          course.track.title.toLowerCase().includes(query) ||
-          (course.track.topic || "").toLowerCase().includes(query) ||
-          course.lessons.some((lesson) =>
-            lesson.title.toLowerCase().includes(query),
-          ),
-      );
-
-      renderCourses(filtered);
-
-      if ($("noMatch")) {
-        $("noMatch").hidden = filtered.length !== 0;
+    search.addEventListener("input", () => { items = suggest(query()); index = -1; draw(); });
+    search.addEventListener("blur", close);
+    search.addEventListener("keydown", (e) => {
+      if (!items.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        index = index < 0 && step < 0 ? items.length - 1 : (index + step + items.length) % items.length;
+        draw();
+      } else if (e.key === "Enter" && index >= 0) {
+        e.preventDefault();
+        pick(index);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close();
       }
     });
+    list.addEventListener("mousedown", (e) => {
+      e.preventDefault(); // keep focus in the search box
+      const li = e.target.closest("li");
+      if (li) pick(Number(li.dataset.i));
+    });
+    list.addEventListener("click", (e) => e.preventDefault()); // the box is a <label>
   }
 
-  // =========================================
-  // USER INTERFACE
-  // =========================================
+  function renderFilters() {
+    const host = $("courseFilters");
+    if (!host) return;
+    const count = (fn) => allCourses.filter(fn).length;
+    const pills = [["all", "All", allCourses.length], ...(isAdmin(currentUser)
+      ? [["published", "Published", count((c) => c.track.published)],
+         ["draft", "Drafts", count((c) => !c.track.published)]]
+      : [["enrolled", "Enrolled", count((c) => c.isEnrolled)],
+         ["locked", "Locked", count((c) => c.isLocked)],
+         ["completed", "Completed", count((c) => c.isEnrolled && c.percentage === 100)]])];
+    host.innerHTML = pills.map(([id, label, n]) =>
+      `<button type="button" class="filter-pill ${courseFilter === id ? "is-active" : ""}" data-filter="${id}">${label} (${n})</button>`).join("");
+    host.onclick = (e) => {
+      const pill = e.target.closest("[data-filter]");
+      if (!pill) return;
+      courseFilter = pill.dataset.filter;
+      renderFilters();
+      applySearch();
+    };
+  }
 
-  function setupPage(user, courses) {
-    if ($("today")) {
-      $("today").textContent = new Date().toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-      });
-    }
+  function renderCourses(courses) {
+    const box = $("courseList");
+    if (!box) return;
+    box.innerHTML = courses.map((c) => {
+      const t = c.track, locked = c.isLocked, admin = c.isAdminView;
+      const status = admin ? (t.published ? "Published" : "Draft")
+        : c.waitingFor ? "Finish previous course to open" : locked ? "🔒 Locked · Not Enrolled" : c.percentage === 100 ? "Completed" : "In Progress";
+      const width = locked ? 0 : admin ? (c.enrolledCount ? 100 : 0) : c.percentage;
+      return `
+      <article class="course-card ${!locked && nid(t.id) === nid(activeCourseId) ? "is-active" : ""} ${locked ? "is-locked" : ""}" data-course="${esc(t.id)}">
+        <div>
+          <div class="course-card-meta-row">
+            <span class="course-code">${esc(nid(t.code || t.id).toUpperCase())}</span>
+            <span class="course-category ${locked ? "is-locked" : ""}">${status}</span>
+          </div>
+          ${t.image ? `<img class="course-cover" src="${esc(t.image)}" alt="" />` : ""}
+          <h3>${esc(t.title)}</h3>
+          <div class="course-meta-tags">
+            ${[t.topic, t.level, t.duration, `${plural(c.modulesCount, "module")} · ${plural(c.total, "lesson")}`]
+              .filter(Boolean).map((v) => `<span class="course-meta-pill">${esc(v)}</span>`).join("")}
+          </div>
+          ${t.description ? `<p class="course-desc">${esc(t.description)}</p>` : ""}
+          <p class="course-prereqs">Prerequisites: ${esc(prereqText(t.prerequisites))}</p>
+          <p class="course-next">${admin ? `${plural(c.enrolledCount, "student")} enrolled`
+            : c.waitingFor ? `You must finish ${esc(c.waitingFor)} to open this course.`
+            : locked ? "Enrollment required to access lessons and progress."
+            : c.next ? `Next: ${esc(c.next.title)}` : "All lessons completed"}</p>
+        </div>
+        <div class="course-progress">
+          <div class="progress-info">
+            <span>${admin ? "Enrolled Students" : locked ? "Enrollment Status" : `Progress (${c.completed}/${c.total})`}</span>
+            <strong>${admin ? c.enrolledCount : locked ? "Locked" : `${c.percentage}%`}</strong>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width: ${width}%"></div></div>
+          <button type="button" class="continue-btn" data-continue="${esc(t.id)}" ${locked ? "disabled" : ""}>
+            ${admin ? "Edit Timeline →" : c.waitingFor ? "View Timeline →" : locked ? "🔒 Not Enrolled (Locked)" : c.next ? "Continue Learning →" : "Review Course →"}
+          </button>
+        </div>
+      </article>`;
+    }).join("");
+
+    box.onclick = (e) => {
+      const btn = e.target.closest("[data-continue]");
+      const card = e.target.closest("[data-course]");
+      const course = card && allCourses.find((c) => nid(c.track.id) === nid(card.dataset.course));
+      if (!course || course.isLocked) return;
+      const wasActive = nid(activeCourseId) === nid(course.track.id);
+      editingLessonId = null;
+      closeTheater();
+      if ($("search")) $("search").value = ""; // bring the timeline back
+      syncDashboard(course.track.id);
+      if (btn && wasActive && course.next && !course.isAdminView) openLesson(course);
+      else scrollTo($("timelinePanel"));
+    };
+  }
+
+  // ---------- Page setup ----------
+  function setupPage() {
+    const user = currentUser, name = user.name || "Student";
+    const set = (id, value) => { if ($(id)) $(id).textContent = value; };
+    set("today", new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }));
+    set("userName", name);
+    set("userRole", user.role || "student");
+    const parts = name.trim().split(/\s+/);
+    const hasTitle = parts.length > 1 && /^(prof|professor|dr|mr|mrs|ms)\.?$/i.test(parts[0]);
+    const realName = hasTitle ? parts.slice(1) : parts;
+    set("welcome", `Welcome back, ${hasTitle ? name.trim() : parts[0]}`);
+    set("avatar", realName.map((p) => p[0]).join("").slice(0, 2).toUpperCase());
 
     document.querySelectorAll("[data-link]").forEach((link) => {
       const key = link.dataset.link;
       if (key === "history") {
-        link.href = "#history";
         link.addEventListener("click", (e) => {
           e.preventDefault();
-          renderHistoryDrawer(courses, !historyExpanded);
-          $("inlineHistoryDrawer")?.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest",
-          });
+          renderHistory(!historyExpanded);
+          scrollTo($("inlineHistoryDrawer"));
         });
-        return;
-      }
-
-      const page = CONFIG.links[key];
-      if (page) {
-        link.href = getPagePath(page);
-      }
+      } else if (CONFIG.links[key]) link.href = pagePath(CONFIG.links[key]);
     });
 
-    const name = user.name || "Student";
-
-    if ($("userName")) $("userName").textContent = name;
-    if ($("userRole")) $("userRole").textContent = user.role || "student";
-    if ($("welcome")) $("welcome").textContent = `Welcome back, ${name.split(" ")[0]}`;
-
-    if ($("avatar")) {
-      $("avatar").textContent = name
-        .split(" ")
-        .map((part) => part[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase();
+    const side = document.querySelector(".side");
+    const profile = side?.querySelector(".profile");
+    if (profile) {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "mobile-nav-toggle";
+      toggle.setAttribute("aria-label", "Toggle navigation");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.textContent = "☰";
+      profile.after(toggle);
+      const setOpen = (open) => {
+        side.classList.toggle("is-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.textContent = open ? "✕" : "☰";
+      };
+      toggle.onclick = () => setOpen(!side.classList.contains("is-open"));
+      side.querySelectorAll(".side-nav a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
     }
+    if (typeof window.logout === "function") $("signOut")?.addEventListener("click", window.logout);
 
-    if (typeof window.logout === "function" && $("signOut")) {
-      $("signOut").addEventListener("click", window.logout);
-    }
-
-    if (typeof window.toggleTheme === "function" && $("themeBtn")) {
-      $("themeBtn").addEventListener("click", window.toggleTheme);
-    }
+    $("search")?.addEventListener("input", applySearch);
+    setupSuggestions();
   }
 
-  // =========================================
-  // INITIALIZATION
-  // =========================================
+  // ---------- Notifications ----------
+  function notifications() {
+    if (isAdmin(currentUser)) {
+      return allCourses.flatMap((c) => !c.track.published ? [`Draft not published: ${c.track.title}`]
+        : c.enrolledCount ? [`${plural(c.enrolledCount, "student")} enrolled in ${c.track.title}`] : []);
+    }
+    return allCourses.filter((c) => c.enrollment && !c.waitingFor).map((c) => c.next
+      ? `${typeLabel(c.next)} up next: ${c.next.title} (${c.track.title})`
+      : `You completed ${c.track.title}`);
+  }
 
+  function setupNotifications() {
+    const btn = $("notificationBtn");
+    if (!btn) return;
+    const key = `courselab_seen_notifications_${nid(currentUser.id)}`;
+    const panel = document.createElement("div");
+    panel.className = "notifications";
+    panel.hidden = true;
+    btn.after(panel);
+
+    const signature = () => JSON.stringify(notifications());
+    const seen = () => { try { return localStorage.getItem(key); } catch { return null; } };
+    const dot = () => btn.classList.toggle("is-read", !notifications().length || seen() === signature());
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    };
+
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", () => {
+      if (!panel.hidden) return setOpen(false);
+      const items = notifications();
+      panel.innerHTML = `<strong>Notifications</strong>` + (items.length
+        ? `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+        : `<p>Nothing new.</p>`);
+      setOpen(true);
+      try { localStorage.setItem(key, signature()); } catch { /* storage blocked */ }
+      dot();
+    });
+    document.addEventListener("click", (e) => {
+      if (!btn.contains(e.target) && !panel.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+    dot();
+  }
+
+  // dark mode button that takes over once the navbar has scrolled out of view
+  function setupFloatingTheme() {
+    const navbar = $("navbar"), bell = $("notificationBtn");
+    if (!navbar || !bell || !window.IntersectionObserver) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "round theme-float";
+    btn.setAttribute("aria-label", "Toggle theme");
+    btn.textContent = "☾";
+    bell.before(btn);
+    btn.onclick = () => {
+      // reuse the navbar's own button so the icon and saved theme stay in step
+      const main = navbar.querySelector('[id*="theme" i], [aria-label*="theme" i], [aria-label*="mode" i]')
+        || navbar.querySelector(".nav-controls button:not(.nav-toggle)");
+      if (main) return main.click();
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    };
+    new IntersectionObserver(([entry]) => { btn.classList.toggle("is-shown", !entry.isIntersecting); }).observe(navbar);
+  }
+
+  // ---------- Start ----------
   async function init() {
     try {
       await initData();
-
-      const sessionUser =
-        typeof getCurrentUser === "function" ? getCurrentUser() : null;
       const users = typeof getUsers === "function" ? getUsers() : [];
-      const user =
-        users.find((item) => item.id === (sessionUser?.id || FALLBACK_USER_ID)) ||
-        users.find((item) => item.id === FALLBACK_USER_ID);
+      currentUser = resolveUser(users);
+      if (!currentUser) { location.href = pagePath("login.html"); return; }
 
-      if (!user) {
-        throw new Error("Student account not found in portal_users");
+      currentTracks = typeof getTracks === "function" ? getTracks(true) : [];
+      currentEnrollments = typeof getEnrollments === "function" ? getEnrollments() : [];
+      currentSubmissions = typeof getSubmissions === "function" ? getSubmissions() : [];
+      allCourses = rebuildCourses();
+
+      setupPage();
+      setupNotifications();
+      renderConsole();
+      if (!allCourses.length) { if ($("empty")) $("empty").hidden = false; return; }
+
+      const open = allCourses.filter((c) => !c.isLocked);
+      syncDashboard((open.find((c) => c.next) || open[0])?.track.id);
+      if (open.length) {
+        if ($("timelinePanel")) $("timelinePanel").hidden = false;
+        if ($("brief")) $("brief").hidden = false;
       }
-
-      const tracks = typeof getTracks === "function" ? getTracks(false) : [];
-      const enrollments =
-        typeof getEnrollments === "function" ? getEnrollments() : [];
-
-      const myEnrollments = enrollments.filter(
-        (enrollment) => enrollment.userId === user.id,
-      );
-
-      const courses = myEnrollments.flatMap((enrollment) => {
-        const track = tracks.find((item) => item.id === enrollment.trackId);
-        return track ? [buildCourse(enrollment, track)] : [];
-      });
-
-      setupPage(user, courses);
-
-      if (!courses.length) {
-        if ($("empty")) $("empty").hidden = false;
-        return;
-      }
-
-      if ($("empty")) $("empty").hidden = true;
-
-      const initialCourse =
-        courses.find((course) => course.next) || courses[0];
-
-      syncDashboard(initialCourse.track.id, courses);
-      setupSearch(courses);
-
-      if ($("timelinePanel")) $("timelinePanel").hidden = false;
-      if ($("brief")) $("brief").hidden = false;
       if ($("coursesSection")) $("coursesSection").hidden = false;
     } catch (error) {
       console.error("Courses page error:", error);
-
-      if ($("errorText")) {
-        $("errorText").textContent =
-          error.message || "Unable to load your courses.";
-      }
-
-      if ($("error")) {
-        $("error").hidden = false;
-      }
+      if ($("errorText")) $("errorText").textContent = error.message || "Unable to load your courses.";
+      if ($("error")) $("error").hidden = false;
     } finally {
-      if ($("loading")) {
-        $("loading").hidden = true;
-      }
+      if ($("loading")) $("loading").hidden = true;
     }
   }
 
+  setupFloatingTheme();
   init();
 })();
