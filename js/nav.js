@@ -111,8 +111,8 @@ function renderNavbar() {
     .join("");
 
   const authHtml = user
-    ? `<li><button type="button" id="logout-btn" class="btn btn-secondary">Logout</button></li>`
-    : `<li><a href="${getPagePath("login.html")}" class="btn btn-primary">Login</a></li>`;
+    ? `<button type="button" id="logout-btn" class="btn btn-secondary">Logout</button>`
+    : `<a href="${getPagePath("login.html")}" class="btn btn-primary">Login</a>`;
 
   container.innerHTML = `
     <header class="navbar">
@@ -120,9 +120,9 @@ function renderNavbar() {
         <a href="${getPagePath("index.html")}" class="nav-brand">${LOGO_ICON}<span>CourseLab Portal</span></a>
         <ul id="nav-links" class="nav-links">
           ${linksHtml}
-          ${authHtml}
         </ul>
         <div class="nav-controls">
+          ${authHtml}
           <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme">
             ${currentTheme === "dark" ? SUN_ICON : MOON_ICON}
           </button>
@@ -254,7 +254,7 @@ function renderFooter() {
 
 function renderSidebar() {
   const user = getCurrentUser();
-if (!user) return;
+  if (!user) return;
 
   const side = document.createElement("aside");
   side.className = "app-side";
@@ -315,10 +315,11 @@ if (!user) return;
     window.addEventListener("resize", update);
     update();
   }
-   }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   renderNavbar();
-  setupMobileNavbar(); 
+  setupMobileNavbar();
   renderSidebar();
   renderFooter();
 });

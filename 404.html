@@ -4,9 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Page Not Found - CourseLab Portal</title>
+  <script>
+    (function () {
+      var repo = "/course-lab-portal/";
+      var isGhPages = location.hostname.endsWith(".github.io") && location.pathname.indexOf(repo) === 0;
+      var base = document.createElement("base");
+      base.href = isGhPages ? repo : "/";
+      document.head.appendChild(base);
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%236D28D9'/%3E%3Cpath d='M14 9 H22 M16 9 V14.5 L10.2 24.2 Q9.2 26 11.2 26 H24.8 Q26.8 26 25.8 24.2 L20 14.5 V9' stroke='%23FFF' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="../css/theme.css">
-  <link rel="stylesheet" href="../css/error-pages.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/error-pages.css">
 </head>
 <body>
   <div id="navbar"></div>
@@ -28,16 +37,21 @@
       </p>
 
       <div class="status-actions">
-        <a href="../index.html" class="btn btn-primary">Back to Home</a>
-        <a href="tracks.html" class="btn btn-secondary">Explore Tracks</a>
+        <a href="index.html" class="btn btn-primary">Back to Home</a>
+        <a href="pages/tracks.html" class="btn btn-secondary">Explore Tracks</a>
       </div>
     </section>
   </main>
 
   <div id="footer"></div>
 
-  <script src="../js/data.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/nav.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    window.getPagePath = function (page) {
+      return page === "index.html" ? "index.html" : "pages/" + page;
+    };
+  </script>
+  <script src="js/nav.js"></script>
 </body>
 </html>

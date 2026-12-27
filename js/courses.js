@@ -4,12 +4,27 @@
   const CONFIG = {
     links: { catalog: "tracks.html", syllabus: "tracks.html" },
     lessonPage: "", // empty = inline video theater
-    labPage: "task_submission_student.html",
+    labPage: "task_submission_student_1.html",
     quizPage: "history.html",
   };
   const PROGRESS_KEY = "courselab_completed_lessons_v1";
   const VIDEO_DB_NAME = "courselab_videos_db";
   const VIDEO_STORE = "videos";
+
+  const TRACK_IMAGES = {
+    t1: "assets/images/tracks/frontend.jpg",
+    t2: "assets/images/tracks/javascript.jpg",
+    t3: "assets/images/tracks/c-programming.jpg",
+    t4: "assets/images/tracks/java.jpg",
+    t5: "assets/images/tracks/git.jpg",
+    t6: "assets/images/tracks/design.jpg",
+    t7: "assets/images/tracks/python.jpg",
+    t8: "assets/images/tracks/nodejs.jpg",
+    t9: "assets/images/tracks/linux.jpg",
+    t10: "assets/images/tracks/sql.jpg",
+    t11: "assets/images/tracks/machine-learning.jpg",
+    t12: "assets/images/tracks/frontend.jpg",
+  };
 
   let activeCourseId = null;
   let courseFilter = "enrolled";
@@ -68,6 +83,12 @@
   const call = (name, ...args) =>
     typeof window[name] === "function" ? window[name](...args) : undefined;
   const scrollTo = (el) => el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  function trackImage(track) {
+    if (track?.image) return track.image;
+    const rel = TRACK_IMAGES[nid(track?.id)] || "assets/images/tracks/frontend.jpg";
+    return location.pathname.includes("/pages/") ? `../${rel}` : `./${rel}`;
+  }
 
   function pagePath(page) {
     if (!page) return "#";
@@ -659,6 +680,7 @@
       const t = c.track, locked = c.isLocked;
       const status = locked ? "Not Enrolled" : c.percentage === 100 ? "Completed" : "In Progress";
       const width = locked ? 0 : c.percentage;
+      const cover = trackImage(t);
       return `
       <article class="course-card ${!locked && nid(t.id) === nid(activeCourseId) ? "is-active" : ""} ${locked ? "is-locked" : ""}" data-course="${esc(t.id)}">
         <div>
@@ -666,7 +688,7 @@
             <span class="course-code">${esc(nid(t.code || t.id).toUpperCase())}</span>
             <span class="course-category ${locked ? "is-locked" : ""}">${status}</span>
           </div>
-          ${t.image ? `<img class="course-cover" src="${esc(t.image)}" alt="" />` : ""}
+          ${cover ? `<img class="course-cover" src="${esc(cover)}" alt="${esc(t.title)}" loading="lazy" />` : ""}
           <h3>${esc(t.title)}</h3>
           <div class="course-meta-tags">
             ${[t.topic, t.level, t.duration, `${plural(c.modulesCount, "module")} · ${plural(c.total, "lesson")}`]

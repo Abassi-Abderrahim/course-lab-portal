@@ -51,7 +51,7 @@ function countLabs(track) {
 }
 
 function createTrackCard(track) {
-    const image = trackImages[track.id] ||
+    const image = track.image || trackImages[track.id] ||
         "../assets/images/tracks/frontend.jpg";
 
     return `
