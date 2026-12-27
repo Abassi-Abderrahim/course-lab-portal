@@ -2,18 +2,21 @@
   "use strict";
 
   const CONFIG = {
-    links: { catalog: "tracks.html", syllabus: "" },
+    links: { catalog: "tracks.html", syllabus: "syllabus.html" },
     lessonPage: "", // empty = inline video theater
     quizPage: "",   // teammate quiz page (if window.onOpenQuizSlot is not set)
-    devRole: "admin", // test without login, localhost only: "admin", "student" or "" (off)
+    devRole: "", // test without login, localhost only: "admin", "student" or "" (off)
   };
   const PROGRESS_KEY = "courselab_completed_lessons_v1";
+
+  const LOGOUT_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>`;
 
   let activeCourseId = null;
   let courseFilter = "all";
   let historyExpanded = false;
   let instructorTab = "cohort";
   let editingLessonId = null;
+  let editingTrackId = null;
   let allCourses = [];
   let currentUser = null;
   let currentTracks = [];
@@ -41,6 +44,122 @@
     const inPages = location.pathname.includes("/pages/");
     if (page === "index.html") return inPages ? "../index.html" : "./index.html";
     return inPages ? `./${page}` : `./pages/${page}`;
+  }
+
+  function syllabusUrl(trackId) {
+    const base = pagePath(CONFIG.links.syllabus || "syllabus.html");
+    if (base === "#") return "#";
+    const url = new URL(base, location.href);
+    if (trackId) {
+      url.searchParams.set("id", nid(trackId));
+      url.searchParams.set("trackId", nid(trackId));
+    }
+    return url.href;
+  }
+
+  function confirmLogout(fn) {
+    return (e) => {
+      if (e) e.preventDefault();
+
+      let modal = $("logoutConfirmModal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "logoutConfirmModal";
+        modal.className = "logout-modal-backdrop";
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.setAttribute("aria-labelledby", "logoutModalTitle");
+        modal.innerHTML = `
+          <div class="logout-modal-card">
+            <div class="logout-modal-icon">${LOGOUT_ICON}</div>
+            <h3 id="logoutModalTitle">Sign Out</h3>
+            <p>Are you sure you want to log out of your CourseLab Portal session?</p>
+            <div class="logout-modal-actions">
+              <button type="button" class="logout-modal-cancel" id="logoutCancelBtn">Stay Signed In</button>
+              <button type="button" class="logout-modal-confirm" id="logoutConfirmBtn">Log Out</button>
+            </div>
+          </div>`;
+        document.body.append(modal);
+      }
+
+      const close = () => {
+        modal.hidden = true;
+        document.removeEventListener("keydown", onKey);
+      };
+
+      const onKey = (ev) => {
+        if (ev.key === "Escape") close();
+      };
+
+      modal.hidden = false;
+      document.addEventListener("keydown", onKey);
+
+      modal.onclick = (ev) => {
+        if (ev.target === modal) close();
+      };
+      $("logoutCancelBtn").onclick = close;
+      $("logoutConfirmBtn").onclick = () => {
+        close();
+        if (typeof fn === "function") fn();
+      };
+
+      $("logoutCancelBtn").focus();
+    };
+  }
+
+  function performLogout() {
+    if (typeof window.logout === "function") {
+      window.logout();
+      return;
+    }
+    const fallback = document.querySelector("#navbar #logout-btn, #navbar [data-logout]");
+    if (fallback) {
+      fallback.dataset.confirmedLogout = "true";
+      fallback.click();
+    }
+  }
+
+  function setupLogoutInterception() {
+    document.addEventListener(
+      "click",
+      (e) => {
+        const target = e.target.closest("#logout-btn, [data-logout], #signOut, .side-docked-logout");
+        if (!target) return;
+
+        if (target.dataset.confirmedLogout === "true") {
+          delete target.dataset.confirmedLogout;
+          return;
+        }
+
+        const label = low(target.textContent);
+        const isLogoutEl =
+          target.id === "logout-btn" ||
+          target.id === "signOut" ||
+          target.classList.contains("side-docked-logout") ||
+          target.hasAttribute("data-logout") ||
+          label === "logout" ||
+          label === "sign out";
+
+        if (!isLogoutEl) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        confirmLogout(() => {
+          if (target.classList.contains("side-docked-logout")) {
+            performLogout();
+            return;
+          }
+          if (typeof window.logout === "function") {
+            window.logout();
+            return;
+          }
+          target.dataset.confirmedLogout = "true";
+          target.click();
+        })(e);
+      },
+      true
+    );
   }
 
   function lessonUrl(page, course, lesson) {
@@ -168,7 +287,6 @@
     };
   }
 
-  // a student starts course n only after finishing every course before it
   function applyLocks(courses) {
     let blocker = null;
     for (const c of courses) {
@@ -240,7 +358,6 @@
       const to = from + step;
       if (from < 0 || to < 0 || to >= flat.length) return track;
       const [moved] = flat.splice(from, 1);
-      // join the module of the lesson being passed
       moved.moduleId = flat[from < to ? to - 1 : to].moduleId;
       flat.splice(to, 0, moved);
       const clean = flat.map(({ moduleTitle, _order, ...l }, i) => ({ ...l, order: i + 1 }));
@@ -374,23 +491,58 @@
 
   function tracksHtml(users) {
     const names = new Map(users.map((u) => [nid(u.id), u.name]));
+    const levels = ["Beginner", "Intermediate", "Advanced"];
+
     return `<div class="instructor-list">${currentTracks.map((t) => {
+      const id = nid(t.id);
       const who = [...new Set(currentEnrollments
-        .filter((e) => nid(e.trackId) === nid(t.id))
+        .filter((e) => nid(e.trackId) === id)
         .map((e) => names.get(nid(e.userId)) || e.userId))];
+
+      if (editingTrackId === id) {
+        return `<article class="instructor-row is-editing-track" data-edit-track-box="${esc(id)}">
+          <div class="track-edit-grid">
+            ${field("Title", `<input name="title" class="instructor-input" value="${esc(t.title)}" required />`)}
+            ${field("Topic", `<input name="topic" class="instructor-input" value="${esc(t.topic || "")}" />`)}
+            ${field("Level", `<select name="level" class="instructor-input">${levels.map((v) =>
+              `<option value="${v}" ${low(t.level) === low(v) ? "selected" : ""}>${v}</option>`).join("")}</select>`)}
+            ${field("Duration", `<input name="duration" class="instructor-input" value="${esc(t.duration || "")}" />`)}
+            ${field("Prerequisites", `<input name="prerequisites" class="instructor-input" value="${esc(prereqText(t.prerequisites))}" />`, "instructor-field-wide")}
+            ${field("Description", `<textarea name="description" class="instructor-textarea" rows="2">${esc(t.description || "")}</textarea>`, "instructor-field-wide")}
+          </div>
+          <div class="track-edit-actions">
+            <button type="button" class="track-action-btn is-danger" data-delete-track="${esc(id)}">Delete Track</button>
+            <div class="track-edit-actions-right">
+              <button type="button" class="track-action-btn is-ghost" data-cancel-track>Cancel</button>
+              <button type="button" class="btn btn-primary" data-save-track="${esc(id)}">Save Changes</button>
+            </div>
+          </div>
+        </article>`;
+      }
+
+      const statusClass = t.published ? "is-published" : "is-draft";
+      const statusLabel = t.published ? "Published" : "Draft";
+      const roster = who.length ? ` · ${esc(who.join(", "))}` : "";
+
       return `<article class="instructor-row">
         <div>
           <strong>${esc(t.title)}</strong>
-          <div class="history-row-sub">
-            ${esc(nid(t.id).toUpperCase())} · ${esc(t.level || "")} · ${plural(allLessons(t).length, "lesson")} ·
-            <strong>${plural(who.length, "student")}</strong> ${who.length ? `(${esc(who.join(", "))})` : ""}
+          <div class="track-row-meta">
+            <span class="track-row-code">${esc(id.toUpperCase())}</span>
+            <span>${esc(t.level || "General")}</span>
+            <span>·</span>
+            <span>${plural(allLessons(t).length, "lesson")}</span>
+            <span>·</span>
+            <span><strong>${plural(who.length, "student")}</strong>${roster}</span>
           </div>
         </div>
-        <div class="history-row-badges">
-          <span class="course-category">${t.published ? "Published" : "Draft"}</span>
-          <label class="btn btn-secondary">${t.image ? "Change Photo" : "Add Photo"}
-            <input type="file" accept="image/*" data-photo="${esc(t.id)}" hidden /></label>
-          <button type="button" class="btn btn-secondary" data-publish="${esc(t.id)}">${t.published ? "Unpublish" : "Publish"}</button>
+        <div class="track-row-actions">
+          <span class="status-badge ${statusClass}">${statusLabel}</span>
+          <a class="track-action-btn is-ghost" href="${esc(syllabusUrl(id))}">Syllabus</a>
+          <button type="button" class="track-action-btn" data-edit-track="${esc(id)}">Edit</button>
+          <label class="track-action-btn is-ghost">${t.image ? "Photo ✓" : "Photo"}
+            <input type="file" accept="image/*" data-photo="${esc(id)}" hidden /></label>
+          <button type="button" class="track-action-btn is-ghost" data-publish="${esc(id)}">${t.published ? "Unpublish" : "Publish"}</button>
         </div>
       </article>`;
     }).join("")}</div>`;
@@ -448,7 +600,6 @@
     };
   }
 
-  // resize before saving: full-size photos would fill localStorage
   function shrinkImage(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
@@ -459,7 +610,7 @@
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#fff"; // JPEG has no transparency
+        ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
@@ -516,7 +667,6 @@
           return;
         }
       }
-      // next free id after t1, t2, ...
       const last = Math.max(0, ...currentTracks.map((t) => Number(nid(t.id).match(/\d+$/)?.[0] || 0)));
       const id = `t${last + 1}`;
       const track = {
@@ -530,7 +680,7 @@
         modules: [{ id: `mod_${Date.now()}`, title: nid(data.moduleTitle) || "Module 1", lessons: [] }],
       };
       courseFilter = "all";
-      instructorTab = "push"; // next step: add its lessons
+      instructorTab = "push";
       persist([...currentTracks, track], id);
       if ($("pushLessonFeedback")) $("pushLessonFeedback").textContent = `Track "${title}" created. Add its first lesson.`;
     };
@@ -580,9 +730,59 @@
     panel.onclick = (e) => {
       const tabBtn = e.target.closest("[data-tab]");
       const pub = e.target.closest("[data-publish]");
-      if (tabBtn) { instructorTab = tabBtn.dataset.tab; renderConsole(); }
-      if (pub) persist(currentTracks.map((t) =>
-        nid(t.id) === pub.dataset.publish ? { ...t, published: !t.published } : t));
+      const editBtn = e.target.closest("[data-edit-track]");
+      const cancelBtn = e.target.closest("[data-cancel-track]");
+      const saveBtn = e.target.closest("[data-save-track]");
+      const delBtn = e.target.closest("[data-delete-track]");
+
+      if (tabBtn) {
+        editingTrackId = null;
+        instructorTab = tabBtn.dataset.tab;
+        renderConsole();
+        return;
+      }
+      if (pub) {
+        persist(currentTracks.map((t) =>
+          nid(t.id) === pub.dataset.publish ? { ...t, published: !t.published } : t));
+        return;
+      }
+      if (editBtn) {
+        editingTrackId = editBtn.dataset.editTrack;
+        renderConsole();
+        return;
+      }
+      if (cancelBtn) {
+        editingTrackId = null;
+        renderConsole();
+        return;
+      }
+      if (saveBtn) {
+        const id = saveBtn.dataset.saveTrack;
+        const box = panel.querySelector(`[data-edit-track-box="${CSS.escape(id)}"]`);
+        if (!box) return;
+        const val = (name) => box.querySelector(`[name="${name}"]`)?.value ?? "";
+        const title = nid(val("title"));
+        if (!title) return;
+
+        editingTrackId = null;
+        persist(currentTracks.map((t) => nid(t.id) === id ? {
+          ...t,
+          title,
+          topic: nid(val("topic")),
+          level: val("level"),
+          duration: nid(val("duration")),
+          prerequisites: nid(val("prerequisites")) || "None",
+          description: nid(val("description")),
+        } : t), id);
+        return;
+      }
+      if (delBtn) {
+        const id = delBtn.dataset.deleteTrack;
+        if (!confirm("Delete this entire track and its lessons?")) return;
+        editingTrackId = null;
+        closeTheater();
+        persist(currentTracks.filter((t) => nid(t.id) !== id));
+      }
     };
   }
 
@@ -680,8 +880,16 @@
       renderBrief(current);
       if (historyExpanded) renderHistory();
     }
+    syncSyllabusLinks();
     renderFilters();
     applySearch();
+  }
+
+  function syncSyllabusLinks() {
+    const href = syllabusUrl(activeCourseId);
+    document.querySelectorAll('[data-link="syllabus"], #syllabusReviewLink').forEach((link) => {
+      if (link.tagName === "A") link.href = href;
+    });
   }
 
   function renderTimeline(course) {
@@ -790,6 +998,17 @@
     const title = $("briefTitle"), text = $("briefText"), btn = $("briefBtn");
     if (!title || !text || !btn) return;
     const { track, next } = course;
+
+    let syllabusLink = $("syllabusReviewLink");
+    if (!syllabusLink) {
+      syllabusLink = document.createElement("a");
+      syllabusLink.id = "syllabusReviewLink";
+      syllabusLink.className = "btn btn-secondary";
+      syllabusLink.textContent = "Syllabus Review";
+      btn.after(syllabusLink);
+    }
+    syllabusLink.href = syllabusUrl(track.id);
+
     if (course.isAdminView) {
       title.textContent = `Editing ${track.title}`;
       text.textContent = `${plural(course.enrolledCount, "student")} enrolled · ${course.modulesCount} modules · ${course.total} lessons. Edit, reorder, or add lessons in the timeline.`;
@@ -839,13 +1058,11 @@
     const list = allCourses.filter((c) => matches(c, q));
     renderCourses(list);
     if ($("noMatch")) $("noMatch").hidden = list.length > 0 || !allCourses.length;
-    // while searching, hide the panels above so results show under the search box
     const hasOpen = allCourses.some((c) => !c.isLocked);
     ["brief", "timelinePanel"].forEach((id) => { if ($(id)) $(id).hidden = !!q || !hasOpen; });
     if ($("instructorPanel")) $("instructorPanel").hidden = !!q;
   }
 
-  // names related to the typed text: starts with it, then a word starts with it, then contains it
   function suggest(q) {
     if (!q) return [];
     const names = new Set(allCourses.filter((c) => matches(c, ""))
@@ -902,11 +1119,11 @@
       }
     });
     list.addEventListener("mousedown", (e) => {
-      e.preventDefault(); // keep focus in the search box
+      e.preventDefault();
       const li = e.target.closest("li");
       if (li) pick(Number(li.dataset.i));
     });
-    list.addEventListener("click", (e) => e.preventDefault()); // the box is a <label>
+    list.addEventListener("click", (e) => e.preventDefault());
   }
 
   function renderFilters() {
@@ -979,7 +1196,7 @@
       const wasActive = nid(activeCourseId) === nid(course.track.id);
       editingLessonId = null;
       closeTheater();
-      if ($("search")) $("search").value = ""; // bring the timeline back
+      if ($("search")) $("search").value = "";
       syncDashboard(course.track.id);
       if (btn && wasActive && course.next && !course.isAdminView) openLesson(course);
       else scrollTo($("timelinePanel"));
@@ -987,6 +1204,18 @@
   }
 
   // ---------- Page setup ----------
+  function removeDuplicateSidebarSignOut() {
+    const side = document.querySelector(".side");
+    if (!side) return;
+    side.querySelectorAll("button, a").forEach((el) => {
+      if (el.classList.contains("side-docked-logout") || el.classList.contains("mobile-nav-toggle")) return;
+      const txt = low(el.textContent);
+      if (el.id === "signOut" || txt === "sign out" || txt === "logout") {
+        el.remove();
+      }
+    });
+  }
+
   function setupPage() {
     const user = currentUser, name = user.name || "Student";
     const set = (id, value) => { if ($(id)) $(id).textContent = value; };
@@ -1007,7 +1236,11 @@
           renderHistory(!historyExpanded);
           scrollTo($("inlineHistoryDrawer"));
         });
-      } else if (CONFIG.links[key]) link.href = pagePath(CONFIG.links[key]);
+      } else if (key === "syllabus") {
+        link.href = syllabusUrl(activeCourseId);
+      } else if (CONFIG.links[key]) {
+        link.href = pagePath(CONFIG.links[key]);
+      }
     });
 
     const side = document.querySelector(".side");
@@ -1028,7 +1261,9 @@
       toggle.onclick = () => setOpen(!side.classList.contains("is-open"));
       side.querySelectorAll(".side-nav a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
     }
-    if (typeof window.logout === "function") $("signOut")?.addEventListener("click", window.logout);
+    if (typeof window.logout === "function") {
+      $("signOut")?.addEventListener("click", confirmLogout(window.logout));
+    }
 
     $("search")?.addEventListener("input", applySearch);
     setupSuggestions();
@@ -1080,7 +1315,6 @@
     dot();
   }
 
-  // dark mode button that takes over once the navbar has scrolled out of view
   function setupFloatingTheme() {
     const navbar = $("navbar"), bell = $("notificationBtn");
     if (!navbar || !bell || !window.IntersectionObserver) return;
@@ -1091,7 +1325,6 @@
     btn.textContent = "☾";
     bell.before(btn);
     btn.onclick = () => {
-      // reuse the navbar's own button so the icon and saved theme stay in step
       const main = navbar.querySelector('[id*="theme" i], [aria-label*="theme" i], [aria-label*="mode" i]')
         || navbar.querySelector(".nav-controls button:not(.nav-toggle)");
       if (main) return main.click();
@@ -1101,6 +1334,7 @@
     new IntersectionObserver(([entry]) => { btn.classList.toggle("is-shown", !entry.isIntersecting); }).observe(navbar);
   }
 
+  
   // ---------- Start ----------
   async function init() {
     try {
@@ -1115,6 +1349,7 @@
       allCourses = rebuildCourses();
 
       setupPage();
+      setupLogoutInterception();
       setupNotifications();
       renderConsole();
       if (!allCourses.length) { if ($("empty")) $("empty").hidden = false; return; }
@@ -1126,6 +1361,7 @@
         if ($("brief")) $("brief").hidden = false;
       }
       if ($("coursesSection")) $("coursesSection").hidden = false;
+      
     } catch (error) {
       console.error("Courses page error:", error);
       if ($("errorText")) $("errorText").textContent = error.message || "Unable to load your courses.";
