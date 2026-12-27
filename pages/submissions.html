@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submissions Review - CourseLab Portal</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="../css/submissions.css">
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container page rev-page">
+    <header class="rev-topbar">
+      <div>
+        <p class="rev-kicker" id="queue-kicker">Grading Queue &bull; 0 Pending</p>
+        <h1>Submissions Review</h1>
+      </div>
+      <div class="rev-toolbar">
+        <label class="rev-search" for="rev-search">
+          <input id="rev-search" type="search" aria-label="Search student or lab" placeholder="Search student or lab...">
+        </label>
+      </div>
+    </header>
+
+    <section class="card rev-queue-card">
+      <div class="rev-queue-head">
+        <h2>Submissions Queue</h2>
+        <select id="rev-status-filter" aria-label="Filter by status">
+          <option value="all">All Statuses</option>
+          <option value="submitted">Pending / Submitted</option>
+          <option value="approved">Approved</option>
+          <option value="changes requested">Changes Requested</option>
+        </select>
+      </div>
+
+      <table class="responsive-table rev-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Lab / Task</th>
+            <th>Score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="rev-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="card rev-detail-card" id="rev-detail" aria-live="polite">
+      <div class="rev-detail-head">
+        <div class="rev-student-meta">
+          <div class="rev-avatar" id="rev-avatar">--</div>
+          <div>
+            <h2 id="rev-title">Select a submission</h2>
+            <p class="rev-muted" id="rev-subtitle">Choose a row above to inspect and grade.</p>
+          </div>
+        </div>
+        <span class="sub-badge badge-pending" id="rev-status-badge">Pending</span>
+      </div>
+
+      <pre class="rev-code" id="rev-content"></pre>
+
+      <div class="rev-form-grid">
+        <div class="field">
+          <label for="rev-score">Score (0&ndash;20)</label>
+          <input id="rev-score" type="number" min="0" max="20" step="0.5" placeholder="0 - 20">
+        </div>
+        <div class="field">
+          <label for="rev-feedback">Instructor comment</label>
+          <input id="rev-feedback" type="text" placeholder="Write clear feedback for the student...">
+        </div>
+      </div>
+
+      <div id="rev-alert" role="alert" aria-live="assertive"></div>
+
+      <div class="rev-actions">
+        <button type="button" id="request-changes-btn" class="btn btn-secondary">Request Changes</button>
+        <button type="button" id="approve-btn" class="btn btn-primary">Approve Submission</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/nav.js"></script>
+  <script src="../js/submissions.js"></script>
+</body>
+</html>
