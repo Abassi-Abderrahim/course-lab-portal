@@ -432,10 +432,10 @@
 
   function extractQuizData(form) {
     const rawVal = form.elements.passingScore?.value;
-    const rawScore = rawVal === "" || rawVal == null ? 10 : Number(rawVal);
+    const rawScore = rawVal === "" || rawVal == null ? 70 : Number(rawVal);
     const passingScore = Number.isFinite(rawScore)
-      ? Math.min(20, Math.max(0, Math.round(rawScore)))
-      : 10;
+      ? Math.min(100, Math.max(1, Math.round(rawScore)))
+      : 70;
 
     const cards = Array.from(form.querySelectorAll(".cb-quiz-q"));
     const questions = [];
