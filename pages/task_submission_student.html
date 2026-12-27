@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Submission - CourseLab Portal</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <style>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.sub-page {
+  display: grid;
+  gap: 20px;
+}
+
+.sub-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.sub-date,
+.sub-muted,
+.sub-footer-meta {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.sub-topbar h1 {
+  margin: 2px 0 0;
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+
+.sub-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.sub-search {
+  flex: 1;
+}
+
+.sub-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.sub-queue-card,
+.sub-editor-card,
+.sub-form {
+  display: grid;
+  gap: 16px;
+}
+
+.sub-queue-card:hover,
+.sub-editor-card:hover {
+  background: var(--card);
+}
+
+.sub-queue-head,
+.sub-editor-head,
+.sub-editor-top,
+.sub-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.sub-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.sub-pending-count,
+.sub-points {
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.sub-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sub-filter-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sub-filter-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--brand);
+}
+
+.sub-task-list {
+  display: grid;
+  gap: 10px;
+}
+
+.sub-task-item {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sub-task-item:hover {
+  background: var(--card-hover);
+}
+
+.sub-task-item.active {
+  border-color: var(--btn-bg);
+  box-shadow: 0 0 0 1px var(--btn-bg);
+}
+
+.sub-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.sub-task-code {
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.sub-badge {
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-pending,
+.badge-due {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge-approved {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge-changes {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.badge-draft,
+.badge-idle {
+  background: var(--primary-soft);
+  color: var(--brand);
+}
+
+.sub-box {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.sub-box h3 {
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.sub-filename {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+#solution-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.sub-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.sub-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.sub-file-name {
+  min-width: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#solution-file:focus-visible + .sub-browse-btn {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.sub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .sub-fields-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+#editor-panel {
+  scroll-margin-top: 90px;
+}
+
+.sub-dialog {
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.sub-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.sub-dialog p {
+  margin: 8px 0 20px;
+  color: var(--text-muted);
+}
+
+.sub-dialog .sub-actions {
+  justify-content: flex-end;
+}
+
+/* Layout and polish */
+main.sub-page { max-width: 960px; margin-inline: auto; padding-block: 32px 48px; gap: 24px; }
+.sub-page .card { padding: 28px; box-shadow: 0 8px 24px rgba(40, 20, 90, 0.06); }
+.sub-page h1, .sub-page h2, .sub-page h3, .sub-page p { margin: 0; }
+.sub-topbar { align-items: center; }
+.sub-toolbar { max-width: 340px; }
+.sub-search input { box-sizing: border-box; min-height: 44px; }
+.sub-search input:focus, #solution-code:focus, #instructor-note:focus {
+  outline: 2px solid var(--primary); outline-offset: 1px;
+}
+.sub-queue-head h2 { font-size: 1.25rem; }
+.sub-pending-count, .sub-points {
+  padding: 5px 12px; border-radius: var(--radius-full); background: var(--primary-soft);
+}
+.sub-task-list { max-height: 340px; overflow-y: auto; padding: 2px; }
+.sub-task-item { align-items: center; }
+.sub-editor-card { gap: 20px; }
+.sub-form { gap: 14px; }
+.sub-editor-top label, .sub-form .field > label { font-weight: 700; }
+.sub-form .field { display: grid; gap: 8px; align-content: start; margin: 0; }
+#solution-code, #instructor-note { box-sizing: border-box; width: 100%; }
+#solution-code { min-height: 220px; }
+.sub-file-row, #instructor-note { box-sizing: border-box; min-height: 56px; }
+.sub-editor-footer { padding-top: 18px; border-top: 1px solid var(--border); }
+@media (max-width: 600px) {
+  .sub-page .card { padding: 18px; }
+  .sub-toolbar { max-width: none; }
+  .sub-actions, .sub-actions .btn { width: 100%; }
+}
+  </style>
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container page sub-page">
+    <header class="sub-topbar">
+      <div>
+        <p class="sub-date" id="sub-date"></p>
+        <h1>Task Submission</h1>
+      </div>
+      <div class="sub-toolbar">
+        <label class="sub-search" for="task-search">
+          <span class="sr-only">Search assigned labs</span>
+          <input id="task-search" type="search" placeholder="Search assigned labs...">
+        </label>
+      </div>
+    </header>
+
+    <div id="page-alert" aria-live="polite"></div>
+
+    <section class="card sub-queue-card" aria-labelledby="assigned-heading">
+      <div class="sub-queue-head">
+        <h2 id="assigned-heading">Assigned Labs</h2>
+        <span class="sub-pending-count" id="pending-counter">0 Pending</span>
+      </div>
+      <div class="sub-task-list" id="task-list"></div>
+    </section>
+
+    <section class="card sub-editor-card" id="editor-panel">
+      <div class="sub-editor-head">
+        <div>
+          <div class="sub-meta-row">
+            <span class="tag" id="active-track-code">TRACK</span>
+            <span class="sub-muted" id="active-meta">Select a lab</span>
+          </div>
+          <h2 id="active-task-title">No lab selected</h2>
+        </div>
+      </div>
+
+      <div class="sub-box">
+        <h3>Instructions</h3>
+        <p id="active-instructions">Choose a lab from the list above to view requirements.</p>
+      </div>
+
+      <form id="submission-form" class="form sub-form">
+        <div class="sub-editor-top">
+          <label for="solution-code">Your Solution (Code, Repo URL, or Written Answer)</label>
+          <span class="sub-filename" id="solution-filename">solution.txt</span>
+        </div>
+        <textarea id="solution-code" rows="9" spellcheck="false" placeholder="Paste your code, GitHub repo URL, or answer..."></textarea>
+
+        <div class="sub-fields-grid">
+          <div class="field">
+            <label for="solution-file">Attach Solution File (Optional)</label>
+            <div class="sub-file-row">
+              <span id="attached-file-label" class="sub-file-name">No file attached</span>
+              <input id="solution-file" type="file" class="sr-only">
+              <label for="solution-file" class="btn btn-secondary sub-browse-btn">Browse</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="instructor-note">Note to Instructor</label>
+            <input id="instructor-note" type="text" placeholder="Add context or implementation notes...">
+          </div>
+        </div>
+
+        <div class="sub-editor-footer">
+          <p class="sub-footer-meta" id="footer-meta">Ready to submit</p>
+          <div class="sub-actions">
+            <button type="button" id="save-draft-btn" class="btn btn-secondary">Save Draft</button>
+            <button type="submit" id="submit-task-btn" class="btn btn-primary">Submit to Instructor</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" class="sub-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Confirm Submission</h2>
+    <p id="confirm-message"></p>
+    <form method="dialog" class="sub-actions">
+      <button value="cancel" class="btn btn-secondary">Cancel</button>
+      <button value="confirm" class="btn btn-primary">Confirm Submission</button>
+    </form>
+  </dialog>
+
+  <div id="footer"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/nav.js"></script>
+  <script>
+(() => {
+const DRAFTS_KEY = "portal_submission_drafts";
+
+const state = {
+  user: null,
+  tasks: [],
+  submissions: [],
+  drafts: {},
+  search: "",
+  activeTaskId: null
+};
+
+function loadDrafts() {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFTS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveDrafts() {
+  localStorage.setItem(DRAFTS_KEY, JSON.stringify(state.drafts));
+}
+
+function showAlert(message, type = "success") {
+  const el = document.getElementById("page-alert");
+  if (!el) return;
+  el.innerHTML = `<div class="state-box state-${type}">${message}</div>`;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function scrollToEditor() {
+  document.getElementById("editor-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Labs only: quizzes have their own page
+function buildTasksForUser(user, tracks, enrollments) {
+  const enrolledTrackIds = new Set(
+    enrollments.filter(e => e.userId === user.id).map(e => e.trackId)
+  );
+  const sourceTracks = enrolledTrackIds.size
+    ? tracks.filter(t => enrolledTrackIds.has(t.id))
+    : tracks.filter(t => t.published);
+
+  const items = [];
+  sourceTracks.forEach((track, tIdx) => {
+    (track.modules || []).forEach(mod => {
+      (mod.lessons || []).forEach(lesson => {
+        if (lesson.type === "lesson" || lesson.type === "quiz") return;
+        items.push({
+          id: lesson.id,
+          trackId: track.id,
+          trackCode: `TRK-${String(tIdx + 1).padStart(2, "0")}`,
+          trackTitle: track.title,
+          moduleTitle: mod.title,
+          title: lesson.title
+        });
+      });
+    });
+  });
+  return items;
+}
+
+function getTaskStatus(task) {
+  const draftKey = `${state.user.id}:${task.id}`;
+  const sub = state.submissions.find(
+    s => s.userId === state.user.id && s.lessonId === task.id
+  );
+  if (sub) {
+    if (sub.status === "approved") return { label: "Approved", cls: "badge-approved", pending: false };
+    if (sub.status === "changes requested") return { label: "Changes Requested", cls: "badge-changes", pending: true };
+    return { label: "Submitted", cls: "badge-pending", pending: true };
+  }
+  if (state.drafts[draftKey]) {
+    return { label: "Draft Saved", cls: "badge-draft", pending: true };
+  }
+  return { label: "Not Started", cls: "badge-idle", pending: true };
+}
+
+function renderTaskList() {
+  const q = state.search.trim().toLowerCase();
+  const visible = state.tasks.filter(
+    t => !q || `${t.title} ${t.trackTitle} ${t.moduleTitle}`.toLowerCase().includes(q)
+  );
+
+  const pendingCount = state.tasks.filter(t => getTaskStatus(t).pending).length;
+  document.getElementById("pending-counter").textContent = `${pendingCount} Pending`;
+
+  const list = document.getElementById("task-list");
+  if (!visible.length) {
+    list.innerHTML = `<div class="state-box">No matching labs.</div>`;
+    return;
+  }
+
+  list.innerHTML = visible
+    .map(task => {
+      const status = getTaskStatus(task);
+      const active = task.id === state.activeTaskId ? "active" : "";
+      return `
+        <button type="button" class="sub-task-item ${active}" data-task-id="${task.id}">
+          <div>
+            <div class="sub-task-meta">
+              <span class="sub-task-code">${task.trackCode}</span>
+              <span>Lab</span>
+              <span>&bull; ${task.trackTitle}</span>
+            </div>
+            <strong>${task.title}</strong>
+            <div class="sub-muted">${task.moduleTitle}</div>
+          </div>
+          <span class="sub-badge ${status.cls}">${status.label}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  list.querySelectorAll("[data-task-id]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.activeTaskId = btn.dataset.taskId;
+      renderTaskList();
+      renderEditor();
+      scrollToEditor();
+    });
+  });
+}
+
+function renderEditor() {
+  const task = state.tasks.find(t => t.id === state.activeTaskId);
+  if (!task) return;
+
+  const draftKey = `${state.user.id}:${task.id}`;
+  const existingSub = state.submissions.find(
+    s => s.userId === state.user.id && s.lessonId === task.id
+  );
+  const draft = state.drafts[draftKey];
+
+  document.getElementById("active-track-code").textContent = task.trackCode;
+  document.getElementById("active-meta").textContent = `${task.trackTitle} • ${task.moduleTitle}`;
+  document.getElementById("active-task-title").textContent = task.title;
+  document.getElementById("active-instructions").textContent =
+    `Complete "${task.title}" in ${task.trackTitle}. Submit a GitHub repository URL, code snippet, or written response.`;
+
+  document.getElementById("solution-code").value = draft?.content ?? existingSub?.content ?? "";
+  document.getElementById("instructor-note").value = draft?.note ?? "";
+  document.getElementById("attached-file-label").textContent = draft?.fileName || "No file attached";
+
+  const footerMeta = document.getElementById("footer-meta");
+  if (existingSub) {
+    const scoreText = existingSub.score !== null && existingSub.score !== undefined ? ` • Score: ${existingSub.score}/20` : "";
+    footerMeta.textContent = `Last submitted ${existingSub.date} (${existingSub.status}${scoreText})`;
+  } else {
+    footerMeta.textContent = `Student: ${state.user.name}`;
+  }
+}
+
+function submitTask(task, content, note) {
+  const today = new Date().toISOString().slice(0, 10);
+  const submissions = getSubmissions();
+  const existingIdx = submissions.findIndex(
+    s => s.userId === state.user.id && s.lessonId === task.id
+  );
+
+  const record = {
+    id: existingIdx >= 0 ? submissions[existingIdx].id : "s" + Date.now(),
+    userId: state.user.id,
+    lessonId: task.id,
+    trackId: task.trackId,
+    date: today,
+    content: note ? `${content}\n\nNote: ${note}` : content,
+    score: null,
+    status: "submitted",
+    feedback: ""
+  };
+
+  if (existingIdx >= 0) {
+    submissions[existingIdx] = record;
+  } else {
+    submissions.unshift(record);
+  }
+
+  saveSubmissions(submissions);
+  state.submissions = submissions;
+
+  delete state.drafts[`${state.user.id}:${task.id}`];
+  saveDrafts();
+
+  renderTaskList();
+  renderEditor();
+  showAlert(`Submitted "${task.title}" to your instructor.`, "success");
+}
+
+function bindEvents() {
+  document.getElementById("task-search").addEventListener("input", e => {
+    state.search = e.target.value;
+    renderTaskList();
+  });
+
+  document.getElementById("solution-file").addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    const draftKey = `${state.user.id}:${state.activeTaskId}`;
+    state.drafts[draftKey] = {
+      ...(state.drafts[draftKey] || {}),
+      fileName: file ? file.name : ""
+    };
+    document.getElementById("attached-file-label").textContent = file ? file.name : "No file attached";
+  });
+
+  document.getElementById("save-draft-btn").addEventListener("click", () => {
+    const task = state.tasks.find(t => t.id === state.activeTaskId);
+    if (!task) return;
+    const draftKey = `${state.user.id}:${task.id}`;
+    const fileName = document.getElementById("attached-file-label").textContent;
+    state.drafts[draftKey] = {
+      content: document.getElementById("solution-code").value,
+      note: document.getElementById("instructor-note").value.trim(),
+      fileName: fileName === "No file attached" ? "" : fileName
+    };
+    saveDrafts();
+    renderTaskList();
+    showAlert(`Draft saved for "${task.title}".`, "success");
+  });
+
+  const dialog = document.getElementById("confirm-dialog");
+  let pending = null;
+
+  document.getElementById("submission-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const task = state.tasks.find(t => t.id === state.activeTaskId);
+    if (!task) return;
+
+    const content = document.getElementById("solution-code").value.trim();
+    const note = document.getElementById("instructor-note").value.trim();
+    if (!content) {
+      showAlert("Please enter a solution URL, code, or answer before submitting.", "error");
+      return;
+    }
+
+    pending = { task, content, note };
+    document.getElementById("confirm-message").textContent =
+      `Are you sure you want to submit "${task.title}" to your instructor? Please review your work before confirming.`;
+    dialog.returnValue = "";
+    dialog.showModal();
+  });
+
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue === "confirm" && pending) {
+      submitTask(pending.task, pending.content, pending.note);
+    }
+    pending = null;
+  });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const user = requireAuth(["student", "admin"]);
+  if (!user) return;
+  state.user = user;
+
+  document.getElementById("sub-date").textContent = new Date().toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric"
+  });
+
+  try {
+    await initData();
+  } catch {
+    showAlert("Could not load portal data. Check your local server.", "error");
+    return;
+  }
+
+  const tracks = getTracks(true);
+  const enrollments = getEnrollments();
+  state.submissions = getSubmissions();
+  state.drafts = loadDrafts();
+  state.tasks = buildTasksForUser(user, tracks, enrollments);
+
+  const requestedLesson = new URLSearchParams(window.location.search).get("lessonId");
+  const requested = state.tasks.find(t => t.id === requestedLesson);
+  state.activeTaskId = requested?.id || state.tasks[0]?.id || null;
+
+  bindEvents();
+  renderTaskList();
+  renderEditor();
+  if (requested) scrollToEditor();
+});
+})();
+  </script>
+</body>
+</html>
