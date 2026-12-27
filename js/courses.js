@@ -4,7 +4,7 @@
   const CONFIG = {
     links: { catalog: "tracks.html", syllabus: "tracks.html" },
     lessonPage: "", // empty = inline video theater
-    labPage: "task_submission_student_1.html",
+    labPage: "task_submission_student.html",
     quizPage: "history.html",
   };
   const PROGRESS_KEY = "courselab_completed_lessons_v1";

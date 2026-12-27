@@ -89,6 +89,7 @@ function getNavLinks(user) {
     { label: "Home", page: "index.html" },
     { label: "Tracks", page: "tracks.html" },
     { label: "My Courses", page: "courses.html" },
+    { label: "Submit Lab", page: "task_submission_student.html" },
     { label: "History", page: "history.html" },
   ];
 }
@@ -289,6 +290,7 @@ if (!user) return;
     "history.html": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 13l2 2 4-4"/>',
     "course-builder.html": '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
     "submissions.html": '<path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 3h4l1-3h5"/>',
+    "task_submission_student.html": '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/>',
     "stats.html": '<path d="M5 20V10M12 20V4M19 20v-7"/>'
   };
   getNavLinks(user).forEach(link => {
