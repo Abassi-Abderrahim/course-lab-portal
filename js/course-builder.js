@@ -384,7 +384,7 @@
     `;
   }
 
-  function buildQuizFieldsHtml(lesson, isHidden) {
+    function buildQuizFieldsHtml(lesson, isHidden) {
     const existingQs = Array.isArray(lesson?.questions) ? lesson.questions : [];
     const passing = Number.isFinite(Number(lesson?.passingScore)) ? Number(lesson.passingScore) : 70;
     const initialCards = existingQs.length
@@ -431,10 +431,11 @@
   }
 
   function extractQuizData(form) {
-    const rawScore = Number(form.elements.passingScore?.value);
+    const rawVal = form.elements.passingScore?.value;
+    const rawScore = rawVal === "" || rawVal == null ? 10 : Number(rawVal);
     const passingScore = Number.isFinite(rawScore)
-      ? Math.min(100, Math.max(1, Math.round(rawScore)))
-      : 70;
+      ? Math.min(20, Math.max(0, Math.round(rawScore)))
+      : 10;
 
     const cards = Array.from(form.querySelectorAll(".cb-quiz-q"));
     const questions = [];

@@ -136,6 +136,13 @@
   };
 
   function getQuizQuestions(lesson, track) {
+    if (Array.isArray(lesson?.questions) && lesson.questions.length) {
+      return lesson.questions.map((item) => ({
+        q: item.prompt || item.q || "",
+        options: Array.isArray(item.options) ? item.options : [],
+        answer: Number.isInteger(item.correctIndex) ? item.correctIndex : Number(item.answer || 0)
+      }));
+    }
     if (QUIZ_BANK[lesson.id]) return QUIZ_BANK[lesson.id];
     const title = track?.title || "this track";
     return [
