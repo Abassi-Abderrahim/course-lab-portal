@@ -359,6 +359,11 @@ textarea:focus-visible {
   font-size: 0.9rem;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+
 @media (min-width: 768px) {
   .container {
     padding: 0 24px;
@@ -584,7 +589,14 @@ textarea:focus-visible {
 
 @media (min-width: 769px) {
   body.has-app-side { padding-left: 232px; }
-body.has-app-side #navbar { margin-left: -232px; }
+  body.has-app-side #navbar {
+    position: static;
+    display: block;
+    margin-left: -232px;
+  }
+  body.has-app-side #navbar .navbar {
+    position: static;
+  }
   .app-side {
     position: fixed;
     top: 0;

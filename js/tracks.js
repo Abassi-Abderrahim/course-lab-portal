@@ -208,7 +208,7 @@ function setupPreview() {
         const trackId = button.dataset.trackId;
 
         window.location.href =
-            `syllabus.html?trackId=${encodeURIComponent(trackId)}`;
+            `syllabus.html?id=${encodeURIComponent(trackId)}`;
     });
 }
 

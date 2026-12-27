@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz &amp; Task History — CourseLab Portal</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Mulish:wght@700;800&display=swap" />
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/history.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <div class="hs-layout">
+    <!-- Main Content -->
+    <main class="hs-main">
+      <header class="hs-header">
+        <div>
+          <p class="hs-date" id="hs-today"></p>
+          <h1>Quiz &amp; Task History</h1>
+        </div>
+
+        <div class="hs-header-actions">
+          <label class="hs-search-box">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input
+              id="hs-search"
+              type="search"
+              placeholder="Filter by lab or quiz..."
+              aria-label="Filter submissions by lab, quiz, course, or feedback"
+            />
+          </label>
+
+          <button type="button" id="hs-open-quiz-btn" class="btn btn-primary hs-action-btn">
+            Take Quiz
+          </button>
+          <button type="button" id="hs-open-lab-btn" class="btn btn-secondary hs-action-btn">
+            + Submit Lab
+          </button>
+        </div>
+      </header>
+
+      <!-- Feedback Banner -->
+      <div id="hs-feedback" class="hs-feedback" role="status" aria-live="polite" hidden></div>
+
+      <!-- Loading State -->
+      <section id="hs-loading" class="state-box hs-state">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="hs-state-title">Loading your history...</p>
+        <p class="hs-state-desc">Fetching quiz attempts, lab submissions, and instructor feedback.</p>
+      </section>
+
+      <!-- Error State -->
+      <section id="hs-error" class="state-box state-error hs-state" role="alert" hidden>
+        <p class="hs-state-title">Unable to load history</p>
+        <p id="hs-error-text" class="hs-state-desc">Check your connection or Live Server and try again.</p>
+        <button type="button" id="hs-retry-btn" class="btn btn-primary">Retry</button>
+      </section>
+
+      <!-- Workspace -->
+      <div id="hs-workspace" hidden>
+        <!-- 3 KPI Summary Cards -->
+        <section class="hs-kpi-grid" aria-label="Assessment summary">
+          <article class="hs-kpi-card">
+            <span class="hs-kpi-label">Average Score</span>
+            <strong class="hs-kpi-value is-accent" id="hs-avg-score">—</strong>
+            <span class="hs-kpi-sub" id="hs-avg-sub">Graded assessments</span>
+          </article>
+
+          <article class="hs-kpi-card">
+            <span class="hs-kpi-label">Completed Assessments</span>
+            <strong class="hs-kpi-value" id="hs-completed-count">0 / 0</strong>
+            <span class="hs-kpi-sub" id="hs-completed-sub">Labs &amp; quizzes in your tracks</span>
+          </article>
+
+          <article class="hs-kpi-card">
+            <span class="hs-kpi-label">Instructor Reviews</span>
+            <strong class="hs-kpi-value" id="hs-approved-count">0 Approved</strong>
+            <span class="hs-kpi-sub" id="hs-approved-sub">0 pending · 0 changes requested</span>
+          </article>
+        </section>
+
+        <!-- Recent Submissions Panel -->
+        <section class="hs-panel" aria-labelledby="hs-table-heading">
+          <div class="hs-panel-head">
+            <div>
+              <h2 id="hs-table-heading">Recent Submissions</h2>
+              <p class="hs-panel-sub">Click any row to read full feedback, resubmit a lab, or retake a quiz (max 3 attempts).</p>
+            </div>
+            <div class="hs-filter-bar" id="hs-filter-bar" role="toolbar" aria-label="Filter by status"></div>
+          </div>
+
+          <!-- Empty State (no submissions or no filter matches) -->
+          <div id="hs-empty-box" class="state-box hs-empty-box" hidden>
+            <p class="hs-state-title" id="hs-empty-title">No submissions yet</p>
+            <p class="hs-state-desc" id="hs-empty-desc">Take a quiz or submit your first lab to see your grades and instructor feedback here.</p>
+            <div class="hs-empty-actions" id="hs-empty-actions">
+              <button type="button" class="btn btn-primary" id="hs-empty-quiz-btn">Take a Quiz</button>
+              <a href="tracks.html" class="btn btn-secondary">Browse Tracks</a>
+            </div>
+          </div>
+
+          <!-- Submissions Table (Cards on Mobile, Table on Tablet/Desktop) -->
+          <div id="hs-table-wrap" class="hs-table-wrap">
+            <table class="hs-table">
+              <thead>
+                <tr>
+                  <th scope="col">Assessment</th>
+                  <th scope="col">Course</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Instructor Feedback</th>
+                </tr>
+              </thead>
+              <tbody id="hs-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal (Result Details / Interactive Quiz / Submit Lab) -->
+  <div id="hs-modal-backdrop" class="hs-modal-backdrop" hidden>
+    <div
+      class="hs-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hs-modal-title"
+    >
+      <div class="hs-modal-head">
+        <h2 id="hs-modal-title">Details</h2>
+        <button type="button" id="hs-modal-close" class="hs-icon-close" aria-label="Close modal">✕</button>
+      </div>
+      <div id="hs-modal-body" class="hs-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="footer"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/nav.js"></script>
+  <script src="../js/history.js"></script>
+</body>
+</html>

@@ -110,8 +110,7 @@ function renderNavbar() {
     .join("");
 
   const authHtml = user
-    ? `<li><span class="tag">${user.name}</span></li>
-       <li><button type="button" id="logout-btn" class="btn btn-secondary">Logout</button></li>`
+    ? `<li><button type="button" id="logout-btn" class="btn btn-secondary">Logout</button></li>`
     : `<li><a href="${getPagePath("login.html")}" class="btn btn-primary">Login</a></li>`;
 
   container.innerHTML = `
@@ -308,7 +307,7 @@ if (!user) return;
     const update = () => {
       const bottom = header.getBoundingClientRect().bottom;
       side.style.top = Math.max(bottom, 0) + "px";
-      side.classList.toggle("show-links", bottom <= 0);
+      side.classList.toggle("show-links", bottom <= 36);
     };
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);

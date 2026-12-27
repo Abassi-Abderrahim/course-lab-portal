@@ -13,7 +13,7 @@
         "id": "m1",
         "title": "HTML5 Structure",
         "lessons": [
-          { "id": "l1", "moduleId": "m1", "title": "Semantic Tags & Accessibility", "type": "lesson", "order": 1 },
+          { "id": "l1", "moduleId": "m1", "title": "Semantic Tags & Accessibility", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=AwGBG5mMCEk" },
           { "id": "l2", "moduleId": "m1", "title": "Lab 01: Personal Bio Page", "type": "lab", "order": 2 },
           { "id": "l3", "moduleId": "m1", "title": "HTML Basics Quiz", "type": "quiz", "order": 3 }
         ]
@@ -22,7 +22,7 @@
         "id": "m2",
         "title": "Responsive CSS3",
         "lessons": [
-          { "id": "l4", "moduleId": "m2", "title": "Flexbox & Grid Layouts", "type": "lesson", "order": 1 },
+          { "id": "l4", "moduleId": "m2", "title": "Flexbox & Grid Layouts", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=aEj6k-gi9-s" },
           { "id": "l5", "moduleId": "m2", "title": "Lab 02: Responsive Card Grid", "type": "lab", "order": 2 }
         ]
       }
@@ -42,7 +42,7 @@
         "id": "m3",
         "title": "DOM & Events",
         "lessons": [
-          { "id": "l6", "moduleId": "m3", "title": "Selectors & Event Listeners", "type": "lesson", "order": 1 },
+          { "id": "l6", "moduleId": "m3", "title": "Selectors & Event Listeners", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=y17RuWkWdn8" },
           { "id": "l7", "moduleId": "m3", "title": "Lab 01: Interactive Task List", "type": "lab", "order": 2 },
           { "id": "l8", "moduleId": "m3", "title": "DOM Quiz", "type": "quiz", "order": 3 }
         ]
@@ -63,7 +63,7 @@
         "id": "m4",
         "title": "Pointers & Memory",
         "lessons": [
-          { "id": "l9", "moduleId": "m4", "title": "Pointers and Arrays", "type": "lesson", "order": 1 },
+          { "id": "l9", "moduleId": "m4", "title": "Pointers and Arrays", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=DplxIq0mc_Y" },
           { "id": "l10", "moduleId": "m4", "title": "Lab 01: Dynamic Array Allocator", "type": "lab", "order": 2 }
         ]
       }
@@ -83,7 +83,7 @@
         "id": "m5",
         "title": "Classes & Inheritance",
         "lessons": [
-          { "id": "l11", "moduleId": "m5", "title": "Constructors & Encapsulation", "type": "lesson", "order": 1 },
+          { "id": "l11", "moduleId": "m5", "title": "Constructors & Encapsulation", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=YbqneqDIZh8" },
           { "id": "l12", "moduleId": "m5", "title": "Lab 01: Bank Account System", "type": "lab", "order": 2 },
           { "id": "l13", "moduleId": "m5", "title": "Java OOP Quiz", "type": "quiz", "order": 3 }
         ]
@@ -104,7 +104,7 @@
         "id": "m6",
         "title": "Branches & Pull Requests",
         "lessons": [
-          { "id": "l14", "moduleId": "m6", "title": "Git Flow Essentials", "type": "lesson", "order": 1 },
+          { "id": "l14", "moduleId": "m6", "title": "Git Flow Essentials", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=tRZGeaHPoaw" },
           { "id": "l15", "moduleId": "m6", "title": "Lab 01: First Pull Request", "type": "lab", "order": 2 }
         ]
       }
@@ -124,7 +124,7 @@
         "id": "m7",
         "title": "Visual Hierarchy",
         "lessons": [
-          { "id": "l16", "moduleId": "m7", "title": "Contrast & Spacing Rules", "type": "lesson", "order": 1 },
+          { "id": "l16", "moduleId": "m7", "title": "Contrast & Spacing Rules", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=wIuVvCuiJhU" },
           { "id": "l17", "moduleId": "m7", "title": "Lab 01: Dashboard Wireframe", "type": "lab", "order": 2 }
         ]
       }
@@ -144,7 +144,7 @@
         "id": "m8",
         "title": "Python & NumPy",
         "lessons": [
-          { "id": "l18", "moduleId": "m8", "title": "Lists, Dicts & Functions", "type": "lesson", "order": 1 },
+          { "id": "l18", "moduleId": "m8", "title": "Lists, Dicts & Functions", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=r-uOLxNrNk8" },
           { "id": "l19", "moduleId": "m8", "title": "Lab 01: Cleaning CSV Data", "type": "lab", "order": 2 }
         ]
       }
@@ -164,7 +164,7 @@
         "id": "m9",
         "title": "Routing & Middleware",
         "lessons": [
-          { "id": "l20", "moduleId": "m9", "title": "Express Server Setup", "type": "lesson", "order": 1 },
+          { "id": "l20", "moduleId": "m9", "title": "Express Server Setup", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=pKd0Rpw7O48" },
           { "id": "l21", "moduleId": "m9", "title": "Lab 01: CRUD API", "type": "lab", "order": 2 }
         ]
       }
@@ -184,7 +184,7 @@
         "id": "m10",
         "title": "Terminal Essentials",
         "lessons": [
-          { "id": "l22", "moduleId": "m10", "title": "Files, Pipes & Permissions", "type": "lesson", "order": 1 },
+          { "id": "l22", "moduleId": "m10", "title": "Files, Pipes & Permissions", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=tK9Oc6AEnR4" },
           { "id": "l23", "moduleId": "m10", "title": "Lab 01: Backup Script", "type": "lab", "order": 2 }
         ]
       }
@@ -204,7 +204,7 @@
         "id": "m11",
         "title": "Queries & Joins",
         "lessons": [
-          { "id": "l24", "moduleId": "m11", "title": "SELECT, JOIN & GROUP BY", "type": "lesson", "order": 1 },
+          { "id": "l24", "moduleId": "m11", "title": "SELECT, JOIN & GROUP BY", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=G3lJAxg1cy8" },
           { "id": "l25", "moduleId": "m11", "title": "Lab 01: University DB Schema", "type": "lab", "order": 2 }
         ]
       }
@@ -224,7 +224,7 @@
         "id": "m12",
         "title": "Regression & Classification",
         "lessons": [
-          { "id": "l26", "moduleId": "m12", "title": "Linear & Logistic Regression", "type": "lesson", "order": 1 },
+          { "id": "l26", "moduleId": "m12", "title": "Linear & Logistic Regression", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=-IvNzmrcyUM" },
           { "id": "l27", "moduleId": "m12", "title": "Lab 01: Housing Price Model", "type": "lab", "order": 2 }
         ]
       }
@@ -244,7 +244,7 @@
         "id": "m13",
         "title": "Common Vulnerabilities",
         "lessons": [
-          { "id": "l28", "moduleId": "m13", "title": "Preventing XSS & Injection", "type": "lesson", "order": 1 }
+          { "id": "l28", "moduleId": "m13", "title": "Preventing XSS & Injection", "type": "lesson", "order": 1, "videoUrl": "https://www.youtube.com/watch?v=ns1LX6mEvyM" }
         ]
       }
     ]

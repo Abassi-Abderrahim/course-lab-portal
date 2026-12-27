@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Course Builder — CourseLab Portal</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Mulish:wght@700;800&display=swap" />
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/course-builder.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <div class="cb-layout">
+    <!-- Main Studio Content -->
+    <main class="cb-main">
+      <header class="cb-header">
+        <div>
+          <p class="cb-eyebrow">Curriculum Studio</p>
+          <h1>Course Builder</h1>
+        </div>
+        <div class="cb-header-actions">
+          <button type="button" id="cb-toggle-status-btn" class="btn btn-secondary" hidden>
+            ⇄ Switch to Published
+          </button>
+          <button type="button" id="cb-create-course-btn" class="btn btn-primary">
+            + Create Course
+          </button>
+        </div>
+      </header>
+
+      <!-- Feedback Banner (Success / Error) -->
+      <div id="cb-feedback" class="cb-feedback" role="status" aria-live="polite" hidden></div>
+
+      <!-- 1. Loading State -->
+      <section id="cb-loading" class="state-box cb-state">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="cb-state-title">Loading curriculum studio...</p>
+        <p class="cb-state-desc">Fetching tracks, modules, and enrollment records.</p>
+      </section>
+
+      <!-- 2. Error State -->
+      <section id="cb-error" class="state-box state-error cb-state" role="alert" hidden>
+        <p class="cb-state-title">Could not load tracks data</p>
+        <p id="cb-error-text" class="cb-state-desc">Check your Live Server and try again.</p>
+        <button type="button" id="cb-retry-btn" class="btn btn-primary">Retry</button>
+      </section>
+
+      <!-- 3. Empty State -->
+      <section id="cb-empty" class="state-box cb-state" hidden>
+        <p class="cb-state-title">No courses in the portal yet</p>
+        <p class="cb-state-desc">Create your first track to start adding modules, lessons, labs, and quizzes.</p>
+        <button type="button" id="cb-empty-create-btn" class="btn btn-primary">+ Create First Course</button>
+      </section>
+
+      <!-- Main Builder Workspace -->
+      <div id="cb-workspace" hidden>
+        <!-- Track Picker Bar -->
+        <section class="cb-track-bar" aria-label="Course selector">
+          <div class="cb-track-select-wrap">
+            <label for="cb-track-select">Editing course</label>
+            <select id="cb-track-select" class="cb-input"></select>
+          </div>
+          <div class="cb-track-bar-meta">
+            <span id="cb-enrolled-badge" class="cb-meta-chip">0 enrolled</span>
+            <a id="cb-preview-link" href="syllabus.html" class="btn btn-secondary cb-sm-btn">Preview Syllabus →</a>
+          </div>
+        </section>
+
+        <!-- Two-Column Studio Grid -->
+        <div class="cb-grid">
+          <!-- Left Column: Course Details -->
+          <section class="cb-panel" aria-labelledby="cb-details-heading">
+            <div class="cb-panel-head">
+              <h2 id="cb-details-heading">Course Details</h2>
+              <span id="cb-status-badge" class="cb-status-pill is-draft">Draft</span>
+            </div>
+
+            <form id="cb-details-form" class="cb-form" novalidate>
+              <div class="cb-field">
+                <label for="cb-title">Course title</label>
+                <input
+                  type="text"
+                  id="cb-title"
+                  name="title"
+                  class="cb-input"
+                  placeholder="Example: Distributed Systems Lab"
+                  aria-describedby="cb-title-error"
+                />
+                <small id="cb-title-error" class="cb-field-error" role="alert"></small>
+              </div>
+
+              <div class="cb-row-2">
+                <div class="cb-field">
+                  <label for="cb-topic">Topic</label>
+                  <input
+                    type="text"
+                    id="cb-topic"
+                    name="topic"
+                    class="cb-input"
+                    list="cb-topic-options"
+                    placeholder="Example: Web, CS Core, DevOps"
+                    aria-describedby="cb-topic-error"
+                  />
+                  <datalist id="cb-topic-options">
+                    <option value="Web"></option>
+                    <option value="CS Core"></option>
+                    <option value="DevOps"></option>
+                    <option value="Design"></option>
+                    <option value="AI & Data"></option>
+                    <option value="Backend"></option>
+                  </datalist>
+                  <small id="cb-topic-error" class="cb-field-error" role="alert"></small>
+                </div>
+
+                <div class="cb-field">
+                  <label for="cb-level">Difficulty</label>
+                  <select id="cb-level" name="level" class="cb-input">
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Advanced">Advanced</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="cb-row-2">
+                <div class="cb-field">
+                  <label for="cb-duration">Duration</label>
+                  <input
+                    type="text"
+                    id="cb-duration"
+                    name="duration"
+                    class="cb-input"
+                    placeholder="Example: 4 weeks"
+                    aria-describedby="cb-duration-error"
+                  />
+                  <small id="cb-duration-error" class="cb-field-error" role="alert"></small>
+                </div>
+
+                <div class="cb-field">
+                  <label for="cb-prereqs">Prerequisites (comma-separated)</label>
+                  <input
+                    type="text"
+                    id="cb-prereqs"
+                    name="prerequisites"
+                    class="cb-input"
+                    placeholder="Example: None"
+                  />
+                </div>
+              </div>
+
+              <div class="cb-field">
+                <label for="cb-description">Description</label>
+                <textarea
+                  id="cb-description"
+                  name="description"
+                  class="cb-textarea"
+                  rows="4"
+                  placeholder="Describe what students will build and learn in this track..."
+                  aria-describedby="cb-description-error"
+                ></textarea>
+                <small id="cb-description-error" class="cb-field-error" role="alert"></small>
+              </div>
+
+              <!-- Track Cover Photo -->
+              <div class="cb-field">
+                <label for="cb-photo-input">Course cover photo</label>
+                <div class="cb-photo-box">
+                  <img
+                    id="cb-photo-preview"
+                    class="cb-photo-preview"
+                    src="../assets/images/tracks/default.png"
+                    alt="Course cover preview"
+                  />
+                  <div class="cb-photo-actions">
+                    <label for="cb-photo-input" class="btn btn-secondary cb-sm-btn cb-photo-upload">
+                      <span id="cb-photo-label-text">Add Photo</span>
+                    </label>
+                    <input
+                      type="file"
+                      id="cb-photo-input"
+                      accept="image/*"
+                      hidden
+                    />
+                    <button type="button" id="cb-photo-reset-btn" class="cb-danger-btn" hidden>
+                      Reset Photo
+                    </button>
+                    <span class="cb-photo-hint">Auto-resized (&lt; 300 KB) for Tracks, Syllabus &amp; Courses.</span>
+                  </div>
+                </div>
+                <small id="cb-photo-error" class="cb-field-error" role="alert"></small>
+              </div>
+
+              <div class="cb-form-footer">
+                <div class="cb-footer-left">
+                  <span id="cb-saved-info" class="cb-saved-info">Saved locally</span>
+                  <button type="button" id="cb-delete-course-btn" class="cb-danger-btn">
+                    Delete Course
+                  </button>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Right Column: Curriculum Structure -->
+          <section class="cb-panel" aria-labelledby="cb-curriculum-heading">
+            <div class="cb-panel-head">
+              <h2 id="cb-curriculum-heading">Curriculum Structure</h2>
+              <button type="button" id="cb-add-module-btn" class="btn btn-secondary cb-sm-btn">
+                + Add Module
+              </button>
+            </div>
+
+            <!-- Inline Add Module Form -->
+            <form id="cb-new-module-form" class="cb-inline-form" novalidate hidden>
+              <div class="cb-field">
+                <label for="cb-new-module-title">New module title</label>
+                <input
+                  type="text"
+                  id="cb-new-module-title"
+                  class="cb-input"
+                  placeholder="Example: Module 3: REST APIs & Auth"
+                  aria-describedby="cb-new-module-error"
+                />
+                <small id="cb-new-module-error" class="cb-field-error" role="alert"></small>
+              </div>
+              <div class="cb-inline-actions">
+                <button type="submit" class="btn btn-primary cb-sm-btn">Add Module</button>
+                <button type="button" id="cb-cancel-module-btn" class="btn btn-secondary cb-sm-btn">Cancel</button>
+              </div>
+            </form>
+
+            <!-- Modules Container -->
+            <div id="cb-modules-list" class="cb-modules-list"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="footer"></div>
+
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/nav.js"></script>
+  <script src="../js/course-builder.js"></script>
+</body>
+</html>

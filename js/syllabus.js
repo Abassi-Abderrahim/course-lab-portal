@@ -1,6 +1,22 @@
-const trackId = new URLSearchParams(window.location.search).get("id");
+const params = new URLSearchParams(window.location.search);
+const trackId = params.get("id") || params.get("trackId");
 const content = document.getElementById("content");
 const message = document.getElementById("message");
+
+const TRACK_IMAGES = {
+  t1: "../assets/images/tracks/frontend.jpg",
+  t2: "../assets/images/tracks/javascript.jpg",
+  t3: "../assets/images/tracks/c-programming.jpg",
+  t4: "../assets/images/tracks/java.jpg",
+  t5: "../assets/images/tracks/git.jpg",
+  t6: "../assets/images/tracks/design.jpg",
+  t7: "../assets/images/tracks/python.jpg",
+  t8: "../assets/images/tracks/nodejs.jpg",
+  t9: "../assets/images/tracks/linux.jpg",
+  t10: "../assets/images/tracks/sql.jpg",
+  t11: "../assets/images/tracks/machine-learning.jpg",
+  t12: "../assets/images/tracks/frontend.jpg"
+};
 
 function escapeHtml(text) {
   const div = document.createElement("div");
@@ -107,6 +123,7 @@ function render() {
   const lessons = track.modules.flatMap(m => m.lessons);
   const labs = lessons.filter(l => l.type === "lab").length;
   const list = items => items.map(i => `<li>${escapeHtml(i)}</li>`).join("");
+  const coverImage = track.image || TRACK_IMAGES[track.id] || "../assets/images/tracks/frontend.jpg";
   document.title = `${track.title} | CourseLab Portal`;
 
   content.innerHTML = `
@@ -123,7 +140,7 @@ function render() {
 
       <aside class="side">
         <div class="card side-card">
-        <img src="../assets/images/syllabus-hero.svg" alt="" width="400" height="220">
+          <img src="${escapeHtml(coverImage)}" alt="${escapeHtml(track.title)}" width="400" height="220" style="width:100%;height:200px;object-fit:cover;">
           <div class="side-body">
             <p>${enrollment ? "You are enrolled in this track." : "Follow the lessons at your own pace."}</p>
             <p><strong>Level</strong> <span class="tag">${escapeHtml(track.level)}</span></p>
@@ -169,7 +186,7 @@ function render() {
       if (button.dataset.busy) return;
       button.dataset.busy = "true";
       addRipple(event);
-      setTimeout(() => { delete button.dataset.busy; handleAction(); }, 300); // show the ripple first
+      setTimeout(() => { delete button.dataset.busy; handleAction(); }, 300);
     });
   }
 

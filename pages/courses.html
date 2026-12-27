@@ -12,7 +12,6 @@
   <div id="navbar"></div>
 
   <div class="layout">
-
     <main class="main-content">
       <header class="page-header">
         <div>
@@ -71,72 +70,6 @@
   </div>
 
   <div id="footer"></div>
-
-  <!-- Admin Edit Track Modal -->
-<div id="editTrackModal" class="modal-backdrop" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editTrackHeading">
-    <div class="modal-head">
-      <h3 id="editTrackHeading">Edit Track</h3>
-      <button type="button" id="closeEditTrackBtn" class="icon-close" aria-label="Close">✕</button>
-    </div>
-
-    <form id="editTrackForm" class="edit-track-form">
-      <input type="hidden" id="editTrackId" />
-
-      <label>
-        Track Title
-        <input type="text" id="editTrackTitle" required />
-      </label>
-
-      <div class="form-row-2">
-        <label>
-          Category
-          <input type="text" id="editTrackCategory" placeholder="Web, CS Core, DevOps..." required />
-        </label>
-        <label>
-          Level
-          <select id="editTrackLevel">
-            <option value="Beginner">Beginner</option>
-            <option value="Intermediate">Intermediate</option>
-            <option value="Advanced">Advanced</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="form-row-2">
-        <label>
-          Duration
-          <input type="text" id="editTrackDuration" placeholder="4 weeks" />
-        </label>
-        <label>
-          Status
-          <select id="editTrackStatus">
-            <option value="Published">Published</option>
-            <option value="Draft">Draft</option>
-          </select>
-        </label>
-      </div>
-
-      <label>
-        Prerequisites
-        <input type="text" id="editTrackPrereq" placeholder="None" />
-      </label>
-
-      <label>
-        Description
-        <textarea id="editTrackDesc" rows="3"></textarea>
-      </label>
-
-      <div class="modal-actions">
-        <button type="button" id="deleteTrackBtn" class="btn-danger-soft">Delete Track</button>
-        <div class="modal-actions-right">
-          <button type="button" id="cancelEditTrackBtn" class="btn-soft">Cancel</button>
-          <button type="submit" class="btn-primary">Save Changes</button>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
 
   <script src="../js/data.js"></script>
   <script src="../js/auth.js"></script>
