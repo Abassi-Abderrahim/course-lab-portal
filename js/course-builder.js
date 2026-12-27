@@ -117,6 +117,7 @@
   let editingLessonKey = null; // "moduleId::lessonId"
   let addingItemState = null;  // { moduleId, type }
   let feedbackTimer = null;
+  let quizCardSeq = 0;
 
   const ICONS = {
     lesson: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>`,
@@ -287,6 +288,200 @@
     titleInput.select();
   }
 
+  /* ---------- Lab & Quiz Sub-Builders ---------- */
+
+  function buildLabFieldsHtml(lesson, isHidden) {
+    return `
+      <div class="cb-lab-field" ${isHidden ? "hidden" : ""}>
+        <div class="cb-field">
+          <label>Lab instructions &amp; tasks</label>
+          <textarea
+            class="cb-textarea"
+            name="labInstructions"
+            rows="3"
+            placeholder="Describe what students need to build, requirements, and grading steps..."
+          >${esc(lesson?.labInstructions || "")}</textarea>
+        </div>
+        <div class="cb-row-2">
+          <div class="cb-field">
+            <label>Expected deliverable</label>
+            <input
+              type="text"
+              class="cb-input"
+              name="labDeliverable"
+              value="${esc(lesson?.labDeliverable || "")}"
+              placeholder="e.g. GitHub repo URL, ZIP, or Live link"
+            />
+          </div>
+          <div class="cb-field">
+            <label>Due / Estimated time</label>
+            <input
+              type="text"
+              class="cb-input"
+              name="labDue"
+              value="${esc(lesson?.labDue || "")}"
+              placeholder="e.g. End of Week 1 (2 hours)"
+            />
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildQuizQuestionHtml(q, index) {
+    const uid = ++quizCardSeq;
+    const opts = Array.isArray(q?.options) ? q.options : [];
+    const correctIdx = Number.isInteger(q?.correctIndex) ? q.correctIndex : 0;
+    const letters = ["A", "B", "C", "D"];
+
+    const optionsHtml = letters
+      .map((letter, idx) => `
+        <div class="cb-quiz-opt-row">
+          <input
+            type="radio"
+            class="cb-q-radio"
+            name="cb_q_correct_${uid}"
+            value="${idx}"
+            ${correctIdx === idx ? "checked" : ""}
+            title="Mark option ${letter} as the correct answer"
+            aria-label="Mark option ${letter} as correct"
+          />
+          <span class="cb-quiz-opt-letter">${letter}</span>
+          <input
+            type="text"
+            class="cb-input cb-q-opt-input"
+            value="${esc(opts[idx] || "")}"
+            placeholder="Option ${letter}${idx >= 2 ? " (optional)" : ""}"
+            aria-label="Option ${letter}"
+          />
+        </div>
+      `)
+      .join("");
+
+    return `
+      <div class="cb-quiz-q">
+        <div class="cb-quiz-q-head">
+          <span class="cb-quiz-q-label">Question ${index + 1}</span>
+          <button
+            type="button"
+            class="cb-danger-btn"
+            data-action="remove-quiz-question"
+            title="Remove question"
+          >Remove</button>
+        </div>
+        <input
+          type="text"
+          class="cb-input cb-q-text"
+          value="${esc(q?.prompt || "")}"
+          placeholder="Enter your question..."
+          aria-label="Question text"
+        />
+        <div class="cb-quiz-opts">
+          <span class="cb-quiz-hint">Select the circle next to the correct answer (at least 2 options):</span>
+          ${optionsHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function buildQuizFieldsHtml(lesson, isHidden) {
+    const existingQs = Array.isArray(lesson?.questions) ? lesson.questions : [];
+    const passing = Number.isFinite(Number(lesson?.passingScore)) ? Number(lesson.passingScore) : 70;
+    const initialCards = existingQs.length
+      ? existingQs.map((q, idx) => buildQuizQuestionHtml(q, idx)).join("")
+      : (!isHidden ? buildQuizQuestionHtml(null, 0) : "");
+
+    return `
+      <div class="cb-quiz-field" ${isHidden ? "hidden" : ""}>
+        <div class="cb-quiz-top">
+          <label class="cb-quiz-score-wrap">
+            <span>Passing score (%)</span>
+            <input
+              type="number"
+              class="cb-input cb-quiz-score-input"
+              name="passingScore"
+              min="1"
+              max="100"
+              value="${esc(passing)}"
+            />
+          </label>
+          <button type="button" class="btn btn-secondary cb-sm-btn" data-action="add-quiz-question">
+            + Add Question
+          </button>
+        </div>
+        <div class="cb-quiz-questions">${initialCards}</div>
+      </div>
+    `;
+  }
+
+  function renumberQuizQuestions(container) {
+    if (!container) return;
+    container.querySelectorAll(".cb-quiz-q").forEach((card, idx) => {
+      const label = card.querySelector(".cb-quiz-q-label");
+      if (label) label.textContent = `Question ${idx + 1}`;
+    });
+  }
+
+  function extractLabData(form) {
+    return {
+      labInstructions: (form.elements.labInstructions?.value || "").trim(),
+      labDeliverable: (form.elements.labDeliverable?.value || "").trim(),
+      labDue: (form.elements.labDue?.value || "").trim()
+    };
+  }
+
+  function extractQuizData(form) {
+    const rawScore = Number(form.elements.passingScore?.value);
+    const passingScore = Number.isFinite(rawScore)
+      ? Math.min(100, Math.max(1, Math.round(rawScore)))
+      : 70;
+
+    const cards = Array.from(form.querySelectorAll(".cb-quiz-q"));
+    const questions = [];
+
+    cards.forEach((card, idx) => {
+      const prompt = (card.querySelector(".cb-q-text")?.value || "").trim();
+      const rawOpts = Array.from(card.querySelectorAll(".cb-q-opt-input")).map((el) => el.value.trim());
+      const hasAnyContent = prompt.length > 0 || rawOpts.some(Boolean);
+
+      if (!hasAnyContent) return;
+
+      if (prompt.length < 3) {
+        throw new Error(`Question ${idx + 1}: enter a question (at least 3 characters).`);
+      }
+
+      const checkedRadio = card.querySelector(".cb-q-radio:checked");
+      const rawCorrect = checkedRadio ? Number(checkedRadio.value) : 0;
+
+      const options = [];
+      let correctIndex = -1;
+      rawOpts.forEach((optText, optIdx) => {
+        if (optText) {
+          if (optIdx === rawCorrect) correctIndex = options.length;
+          options.push(optText);
+        }
+      });
+
+      if (options.length < 2) {
+        throw new Error(`Question ${idx + 1}: fill in at least 2 answer options.`);
+      }
+      if (correctIndex < 0) {
+        throw new Error(`Question ${idx + 1}: mark a non-empty option as the correct answer.`);
+      }
+
+      questions.push({
+        id: `q_${Date.now()}_${idx}`,
+        prompt,
+        options,
+        correctIndex
+      });
+    });
+
+    return { passingScore, questions };
+  }
+
+  /* ---------- Renderers ---------- */
+
   function renderTrackSelector() {
     trackSelect.innerHTML = tracks
       .map((t) => {
@@ -412,6 +607,8 @@
                 const meta = lessonTypeLabel(lesson.type);
                 const typeVal = String(lesson.type || "lesson").toLowerCase();
                 const hasVideo = Boolean(lesson.videoUrl) && typeVal === "lesson";
+                const hasLabBrief = typeVal === "lab" && Boolean(lesson.labInstructions || lesson.labDeliverable);
+                const quizCount = typeVal === "quiz" && Array.isArray(lesson.questions) ? lesson.questions.length : 0;
 
                 if (editingLessonKey === key) {
                   const isUploaded = String(lesson.videoUrl || "").startsWith("idb://");
@@ -460,6 +657,9 @@
                           </div>
                         </div>
 
+                        ${buildLabFieldsHtml(lesson, typeVal !== "lab")}
+                        ${buildQuizFieldsHtml(lesson, typeVal !== "quiz")}
+
                         <div class="cb-inline-actions">
                           <button type="submit" class="btn btn-primary cb-sm-btn">Save</button>
                           <button type="button" class="btn btn-secondary cb-sm-btn" data-action="cancel-lesson-edit">Cancel</button>
@@ -469,6 +669,15 @@
                   `;
                 }
 
+                let extraBadge = "";
+                if (hasVideo) {
+                  extraBadge = `<span class="cb-video-badge">Video</span>`;
+                } else if (hasLabBrief) {
+                  extraBadge = `<span class="cb-video-badge">Brief</span>`;
+                } else if (quizCount > 0) {
+                  extraBadge = `<span class="cb-video-badge">${quizCount} ${quizCount === 1 ? "Q" : "Qs"}</span>`;
+                }
+
                 return `
                   <li class="cb-lesson-row">
                     <div class="cb-lesson-main">
@@ -476,7 +685,7 @@
                       <span class="cb-lesson-title">${esc(lesson.title)}</span>
                     </div>
                     <div class="cb-lesson-right">
-                      ${hasVideo ? `<span class="cb-video-badge">Video</span>` : ""}
+                      ${extraBadge}
                       <span class="cb-lesson-type ${meta.cls}">${meta.label}</span>
                       <div class="cb-action-group">
                         <button type="button" class="cb-icon-action" data-action="move-lesson-up" data-mod="${esc(mod.id)}" data-lesson="${esc(lesson.id)}" title="Move up" aria-label="Move item up" ${lIdx === 0 ? "disabled" : ""}>↑</button>
@@ -536,6 +745,9 @@
                   <input type="hidden" name="clearVideo" value="0" />
                 </div>
               </div>
+
+              ${buildLabFieldsHtml(null, addingItemState.type !== "lab")}
+              ${buildQuizFieldsHtml(null, addingItemState.type !== "quiz")}
 
               <div class="cb-inline-actions">
                 <button type="submit" class="btn btn-primary cb-sm-btn">Save Item</button>
@@ -780,15 +992,27 @@
     renderModules(track);
   });
 
-  /* Dynamic Video Input & Type Toggle inside Modules List */
+  /* Dynamic Field Toggle (Lesson / Lab / Quiz) & Video Input */
   modulesList.addEventListener("change", (event) => {
     const target = event.target;
     const form = target.closest("form");
     if (!form) return;
 
     if (target.name === "itemType" || target.name === "lessonType") {
+      const selectedType = target.value;
       const videoBox = form.querySelector(".cb-video-field");
-      if (videoBox) videoBox.hidden = target.value !== "lesson";
+      const labBox = form.querySelector(".cb-lab-field");
+      const quizBox = form.querySelector(".cb-quiz-field");
+
+      if (videoBox) videoBox.hidden = selectedType !== "lesson";
+      if (labBox) labBox.hidden = selectedType !== "lab";
+      if (quizBox) {
+        quizBox.hidden = selectedType !== "quiz";
+        const qList = quizBox.querySelector(".cb-quiz-questions");
+        if (selectedType === "quiz" && qList && !qList.querySelector(".cb-quiz-q")) {
+          qList.insertAdjacentHTML("beforeend", buildQuizQuestionHtml(null, 0));
+        }
+      }
       return;
     }
 
@@ -827,6 +1051,25 @@
       const statusEl = form.querySelector(".cb-video-status");
       if (statusEl) statusEl.textContent = "Video removed (click Save)";
       btn.hidden = true;
+      return;
+    }
+
+    if (action === "add-quiz-question") {
+      const quizField = btn.closest(".cb-quiz-field");
+      const qList = quizField?.querySelector(".cb-quiz-questions");
+      if (!qList) return;
+      const count = qList.querySelectorAll(".cb-quiz-q").length;
+      qList.insertAdjacentHTML("beforeend", buildQuizQuestionHtml(null, count));
+      qList.lastElementChild?.querySelector(".cb-q-text")?.focus();
+      return;
+    }
+
+    if (action === "remove-quiz-question") {
+      const card = btn.closest(".cb-quiz-q");
+      const qList = card?.parentElement;
+      if (!card) return;
+      card.remove();
+      renumberQuizQuestions(qList);
       return;
     }
 
@@ -984,6 +1227,28 @@
     };
   }
 
+  function applyTypeSpecificData(lessonObj, itemType, videoData, labData, quizData) {
+    delete lessonObj.videoUrl;
+    delete lessonObj.videoName;
+    delete lessonObj.labInstructions;
+    delete lessonObj.labDeliverable;
+    delete lessonObj.labDue;
+    delete lessonObj.passingScore;
+    delete lessonObj.questions;
+
+    if (itemType === "lesson") {
+      lessonObj.videoUrl = videoData.videoUrl;
+      lessonObj.videoName = videoData.videoName;
+    } else if (itemType === "lab") {
+      lessonObj.labInstructions = labData.labInstructions;
+      lessonObj.labDeliverable = labData.labDeliverable;
+      lessonObj.labDue = labData.labDue;
+    } else if (itemType === "quiz") {
+      lessonObj.passingScore = quizData.passingScore;
+      lessonObj.questions = quizData.questions;
+    }
+  }
+
   /* Inline Form Submissions inside Modules List */
   modulesList.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1006,7 +1271,7 @@
       return;
     }
 
-    /* 2. Edit Lesson */
+    /* 2. Edit Lesson / Lab / Quiz */
     if (form.dataset.lessonEditForm) {
       const mod = track.modules.find((m) => m.id === form.dataset.lessonEditForm);
       const lesson = mod?.lessons.find((l) => l.id === form.dataset.lessonId);
@@ -1019,16 +1284,19 @@
       }
 
       try {
+        const labData = itemType === "lab" ? extractLabData(form) : null;
+        const quizData = itemType === "quiz" ? extractQuizData(form) : null;
         const videoData = await resolveFormVideo(form, lesson, itemType);
+
         lesson.title = val;
         lesson.type = itemType;
-        lesson.videoUrl = videoData.videoUrl;
-        lesson.videoName = videoData.videoName;
+        applyTypeSpecificData(lesson, itemType, videoData, labData, quizData);
+
         editingLessonKey = null;
         persistTracks(`Updated "${val}".`);
         renderModules(track);
       } catch (err) {
-        showFeedback("error", (err && err.message) || "Could not save video.");
+        showFeedback("error", (err && err.message) || "Could not save item.");
       }
       return;
     }
@@ -1049,22 +1317,26 @@
       if (!mod) return;
 
       try {
+        const labData = itemType === "lab" ? extractLabData(form) : null;
+        const quizData = itemType === "quiz" ? extractQuizData(form) : null;
         const videoData = await resolveFormVideo(form, null, itemType);
-        mod.lessons.push({
+
+        const newItem = {
           id: `l${Date.now()}`,
           moduleId: mod.id,
           title: val,
           type: itemType,
-          videoUrl: videoData.videoUrl,
-          videoName: videoData.videoName,
           order: mod.lessons.length + 1
-        });
+        };
+        applyTypeSpecificData(newItem, itemType, videoData, labData, quizData);
+
+        mod.lessons.push(newItem);
         normalizeTrackOrders(track);
         addingItemState = null;
         persistTracks(`Added ${itemType} "${val}".`);
         renderModules(track);
       } catch (err) {
-        showFeedback("error", (err && err.message) || "Could not save video.");
+        showFeedback("error", (err && err.message) || "Could not save item.");
       }
     }
   });
