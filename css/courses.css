@@ -9,7 +9,7 @@ body {
 }
 .layout {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 0;
   width: 100%;
@@ -176,11 +176,13 @@ body {
   display: none;
 }
 .header-actions {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
 }
 .search-box {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -455,8 +457,6 @@ body {
   border-radius: var(--radius-full);
   background: var(--surface);
   border: 1px solid var(--border);
-}
-.history-row {
   cursor: pointer;
   transition: border-color 0.2s ease;
 }
@@ -522,21 +522,6 @@ body {
 .instructor-tab {
   padding: 11px 18px;
   font-size: 12.5px;
-}
-.instructor-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.instructor-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 18px 22px;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--bg);
 }
 .instructor-form {
   display: flex;
@@ -716,7 +701,7 @@ body {
 }
 
 /* BUTTONS: colours come from theme.css */
-.btn {
+.btn:where(:not(#navbar *)) {
   padding: 14px 26px;
   font-family: inherit;
   font-size: 13.5px;
@@ -1227,9 +1212,6 @@ body {
 }
 
 /* SEARCH SUGGESTIONS */
-.search-box {
-  position: relative;
-}
 .suggestions {
   position: absolute;
   top: calc(100% + 8px);
@@ -1270,9 +1252,6 @@ body {
 }
 
 /* NOTIFICATIONS */
-.header-actions {
-  position: relative;
-}
 #notificationBtn.is-read::after {
   display: none;
 }
@@ -1310,29 +1289,6 @@ body {
 .notifications p {
   margin: 8px 0 0;
   font-size: 13px;
-}
-
-/* NAVBAR LOOK: brand on the left, links centred, buttons on the right */
-@media (min-width: 769px) {
-  #navbar .navbar .container {
-    max-width: none;
-    height: 72px;
-    padding: 0 5.5%;
-  }
-  #navbar .nav-links {
-    margin: 0 auto;
-    gap: 28px;
-  }
-}
-#navbar .nav-controls {
-  gap: 10px;
-}
-#navbar .nav-controls .icon-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text);
 }
 
 /* ONLY SEARCH, NOTIFICATIONS AND DARK MODE STAY ON SCREEN WHILE SCROLLING */
@@ -1426,4 +1382,468 @@ html {
   margin-bottom: 16px;
   border-radius: 16px;
   object-fit: cover;
+}
+
+/* Admin Track Card Actions & Edit Modal */
+.track-card-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.track-card-actions .btn-edit-track {
+  padding: 11px 18px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--brand, #6d28d9);
+  background: transparent;
+  color: var(--brand, #6d28d9);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.track-card-actions .btn-edit-track:hover {
+  background: var(--primary-soft, #ede8fc);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 12, 34, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 500px;
+  background: var(--surface, #ffffff);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 20px 50px rgba(24, 16, 48, 0.2);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.icon-close {
+  border: none;
+  background: var(--primary-soft, #ede8fc);
+  color: var(--brand, #6d28d9);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.edit-track-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-track-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.edit-track-form input,
+.edit-track-form select,
+.edit-track-form textarea {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid #e2dcf5;
+  font: inherit;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  gap: 10px;
+}
+
+.modal-actions-right {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-danger-soft {
+  padding: 10px 14px;
+  border-radius: 9999px;
+  border: none;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Instructor Tracks List & Inline Editor */
+.instructor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.instructor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid rgba(109, 40, 217, 0.1);
+}
+
+.instructor-row.is-editing-track {
+  display: block;
+  padding: 18px 20px;
+  border-color: rgba(109, 40, 217, 0.32);
+  box-shadow: 0 10px 28px rgba(34, 20, 74, 0.08);
+}
+
+.track-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted, #6b667d);
+}
+
+.track-row-code {
+  font-weight: 700;
+  color: var(--brand, #6d28d9);
+  background: rgba(109, 40, 217, 0.09);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.track-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Status badge: quiet indicator, not a button */
+.status-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-badge.is-published {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.status-badge.is-draft {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+/* Compact row buttons */
+.track-action-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid rgba(109, 40, 217, 0.18);
+  background: #fff;
+  color: #2b2440;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.track-action-btn:hover {
+  background: #f5f2ff;
+  border-color: rgba(109, 40, 217, 0.35);
+}
+
+.track-action-btn.is-ghost {
+  background: transparent;
+  color: #5b5570;
+}
+
+.track-action-btn.is-danger {
+  border-color: rgba(185, 28, 28, 0.25);
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.track-action-btn.is-danger:hover {
+  background: #fee2e2;
+}
+
+/* Inline track edit form */
+.track-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.track-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(109, 40, 217, 0.1);
+}
+
+.track-edit-actions-right {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .instructor-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .track-row-actions {
+    flex-wrap: wrap;
+  }
+
+  .track-edit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Keep floating search/theme bar clear of bottom cards */
+.courses-panel,
+#instructorPanel {
+  padding-bottom: 84px;
+}
+
+/* Sidebar: keep profile only, hide duplicate sidebar links */
+.side .side-nav {
+  display: none;
+}
+
+.side-docked-nav a,
+.side-docked-nav button {
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.side-docked-nav button:hover {
+  background: rgba(109, 40, 217, 0.1);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Docked navbar links inside sidebar when scrolled */
+.side-docked-nav {
+  display: none;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(109, 40, 217, 0.14);
+}
+
+.side-docked-nav.is-shown {
+  display: flex;
+}
+
+.side-docked-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.side-docked-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #3a3252;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.side-docked-nav a:hover {
+  background: rgba(109, 40, 217, 0.08);
+  color: #6d28d9;
+  transform: translateX(2px);
+}
+
+.side-docked-nav a.active {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.22);
+}
+
+/* Single Logout pinned at the bottom */
+.side-docked-footer {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+/* Hide top navbar once its links are docked into the sidebar */
+body.nav-docked #navbar .navbar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-100%);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.side #signOut,
+.side [data-action="signout"],
+.side .sign-out,
+.side button:not(.side-docked-logout) {
+  display: none;
+}
+
+/* Dark mode overrides for docked sidebar navigation */
+[data-theme="dark"] .side-docked-nav {
+  border-top-color: rgba(196, 181, 253, 0.16);
+}
+
+[data-theme="dark"] .side-docked-nav a {
+  color: #e9e4f5;
+}
+
+[data-theme="dark"] .side-docked-nav a:hover {
+  background: rgba(167, 139, 250, 0.16);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .side-docked-nav a.active {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  color: #ffffff;
+}
+
+.side-docked-logout {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.82;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.side-docked-logout:hover {
+  border-color: rgba(185, 28, 28, 0.35);
+  background: rgba(124, 58, 237, 0.1);
+  opacity: 1;
+}
+
+[data-theme="dark"] .side-docked-logout {
+  border-color: transparent;
+  background: transparent;
+  color: #e9e4f5;
+}
+
+[data-theme="dark"] .side-docked-logout:hover {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(167, 139, 250, 0.14);
+  color: #ffffff;
+}
+
+/* Floating dark mode button */
+.round.theme-float {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 14px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .round.theme-float {
+  background: rgba(167, 139, 250, 0.18);
+  color: #ddd6fe;
+}
+/* Garder Search à gauche, Bell à gauche des contrôles, Dark Mode tout à droite */
+.topbar-actions,
+.header-actions,
+.search-row,
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+#search,
+.search-box,
+.search-wrap {
+  order: 0;
+  flex: 1 1 auto;
+  min-width: 240px;
+}
+
+#notificationBtn,
+[aria-label*="notification" i],
+[id*="notif" i] {
+  order: 1;
+  margin-left: auto;
+}
+
+.round.theme-float {
+  order: 2;
+  margin-left: 0;
 }
